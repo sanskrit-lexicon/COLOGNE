@@ -1,4 +1,8 @@
-"""updateByLine.py  Begun Apr 10, 2014
+"""RETIRED (cleanup slice #484, 30-11-2026): Python-2-only twin kept as an
+archival snapshot. Use enhancements/code/updateByLine.py (Python 3, golden-
+tested) for all new correction work; do not port this copy.
+
+updateByLine.py  Begun Apr 10, 2014
  This program is intended to be rather general.
  The 'changein' file consists of a sequence of line pairs:
  nn old old-text

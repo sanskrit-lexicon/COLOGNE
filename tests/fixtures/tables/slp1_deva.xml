@@ -1,0 +1,6 @@
+<fsm start='INIT'>
+<e> <s>INIT</s> <in>a</in> <out>\u0905</out> <next>INIT</next></e>
+<e> <s>INIT</s> <in>A</in> <out>\u093e</out> <next>INIT</next></e>
+<e> <s>INIT</s> <in>r</in> <out>\u0930</out> <next>INIT</next></e>
+<e> <s>INIT</s> <in>m</in> <out>\u092e</out> <next>INIT</next></e>
+</fsm>

@@ -36,11 +36,11 @@ Each row links to its detailed section below. "Status" is the load-bearing verdi
 | [iast/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/iast) | SLP1⇄IAST transcode tables — **source of truth for the live site** | `python slp1_iast.py slp1_roman.xml slp1_iast.txt` (from `iast/`) | 🟢 canonical asset |
 | [makemd/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/makemd) | export a dictionary XML to per-headword Markdown (Hugo) | `python3 make_md.py dictcode` (from `makemd/`) | 🟡 runnable, needs sibling tree |
 | [localinstall/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/localinstall) | run the whole CDSL site locally (Windows/Mac) | `sh download2.sh dictcode` (Mac) · XAMPP runbook (Windows) | 🟢 active runbooks |
-| [stardict/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/stardict) | export dictionaries to StarDict/Babylon format | `python2 make_babylon.py ../../Cologne_localcopy md` | 🔴 legacy Python 2, broken traps |
+| [stardict/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/stardict) | export dictionaries to StarDict/Babylon format | `python3 make_babylon.py ../../Cologne_localcopy md` | 🟡 py3 (slice #484), needs FSM tables |
 | [api/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/api) | REST-API URL design spec (2020) | none — paper spec, not code | 🟡 design doc |
 | [aws/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/aws) | S3 upload notes (2014) + bucket manifests | none — archival + inventories | 🟡 manifests useful |
 | [enhancements/autocomplete/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/enhancements/autocomplete) | headword autocomplete data generator | `python listsanhw1.py` | 🟡 data ships, script legacy |
-| [enhancements/issue10/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/enhancements/issue10) | spelling-suggestion prototype | `python2 suggest.py inputword` | 🔴 legacy Python 2 |
+| [enhancements/issue10/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/enhancements/issue10) | spelling-suggestion prototype | none — retired Python 2 snapshot | ⚪ archival (slice #484) |
 | [issues/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/issues) | per-issue archival workspaces (265 files) | none — archival; exception: issue445 | ⚪ archival |
 | [xsswork/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/xsswork) | 2022 XSS-hardening notes | none — memo | ⚪ archival |
 | [misc/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/misc) | scholarly reference artifacts | none — reference | ⚪ archival |
@@ -98,16 +98,14 @@ what `install_local.sh` and the `../../../cologne/csl-orig/...` relative paths i
 | `xmltag/*.py` | Python 2 or 3 | version-agnostic stdlib |
 | `iast/slp1_iast.py`, `iast/transcoder.py` | Python 2 or 3 | dual-version by design |
 | `makemd/make_md.py` | Python 3 | needs pip package `indic_transliteration` |
-| `enhancements/code/updateByLine.py` | Python 3 | (`updateByLine_python2.py` is the py2 twin) |
+| `enhancements/code/updateByLine.py` | Python 3 | (`updateByLine_python2.py` is a retired py2 snapshot, slice #484) |
 | `enhancements/code/xmlvalidate.py` | Python 3 + `lxml` | its own docstring says `python3`; the "Python 2.7" in `enhancements/code/readme.md` is stale |
-| `stardict/make_babylon.py` | **Python 2 only** | `print` statement (line 23) — SyntaxError under py3 |
-| `stardict/transcoder.py` | Python 2 (runtime) | parses under py3 but dies at runtime on `xrange` (lines 169, 340) — a `NameError`, not a SyntaxError |
-| `enhancements/issue10/suggest.py`, `levenshtein.py` | **Python 2 only** | SyntaxError under py3 (`hw1list.py` in the same dir is py3-clean) |
+| `stardict/make_babylon.py` | Python 3 + `lxml` | ported in slice #484; needs FSM XML tables beside `iast/transcoder.py` |
+| `stardict/transcoder.py` | Python 2 or 3 | shim over the canonical `iast/transcoder.py` since slice #483 |
+| `enhancements/issue10/suggest.py`, `levenshtein.py` | **Python 2 only (RETIRED)** | archival snapshots with RETIRED headers; no port planned (slice #484) |
 | `aws/awsintro.txt` procedure | Python 2.6/2.7 + `awscli` | 2014 host setup, archival |
 
-There is no `requirements.txt`/`pyproject.toml` yet (a known
-[ARCHITECTURE_REVIEW.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md)
-P1). Third-party packages actually imported anywhere: `lxml`,
+Dependency extras live in `pyproject.toml` (`test` includes `pytest` and `lxml`). Third-party packages actually imported anywhere: `lxml`,
 `indic_transliteration`, and (issue445 prototype only) `flask`, `flask_restx`,
 `flask_cors`.
 
@@ -232,7 +230,7 @@ This is the shared core of the Cologne correction machinery.
   `DeprecationWarning` — harmless, see the symptom table.)
 
 - [updateByLine_python2.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/updateByLine_python2.py) —
-  the Python-2 legacy twin. Do not use for new work.
+  retired Python-2 twin (slice #484), archived with a RETIRED header. Do not use for new work.
 - [xmlvalidate.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/xmlvalidate.py) —
   `python xmlvalidate.py file.xml file.dtd` — DTD validation on Windows where
   `xmllint` is unavailable (Python 3 + `lxml`; the script's own usage line says
@@ -439,10 +437,12 @@ standing recommendation
 P1). If you must run it:
 
 ```bash
-# Python 2 mandatory; lxml required; run from stardict/
+# Python 3 + lxml; run from stardict/
 mkdir -p output                                    # trap 1: output/ does not exist
-# trap 2: supply the transcoder FSM tables (see below) or output is silently wrong
-python2 make_babylon.py ../../Cologne_localcopy md # one dictionary
+# trap 2: copy slp1_deva.xml (and as_slp1.xml / as_roman.xml for acc, ap90,
+# ben, bhs, bur) beside iast/transcoder.py — since slice #483 a missing table
+# fails loudly with a clear message before any output file is opened.
+python3 make_babylon.py ../../Cologne_localcopy md # one dictionary
 sh redo.sh                                         # all 36 codes
 ```
 
@@ -460,8 +460,8 @@ the module, so `rAma` → `rāma` works from any CWD; a missing table now raises
 [stardict/transcoder.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/stardict/transcoder.py)
 is now a thin compatibility shim delegating to `iast/`, keeping the
 `import transcoder` contract of `make_babylon.py`. No `stardict/data/transcoder/`
-directory is needed. Note `make_babylon.py` itself is still Python-2-only — see
-slice #484.
+directory is needed. `make_babylon.py` itself was ported to Python 3 in slice
+#484; it checks for the required FSM tables before writing any output.
 
 ### api/ — REST API design spec (2020, not code)
 
@@ -495,8 +495,8 @@ last refreshed 2023. One operational fact worth keeping: objects uploaded withou
 `autocomplete/` ships the headword lists `hw1.txt`/`hw11.txt` (~6 MB each) and the
 generator `listsanhw1.py` (reads `../../../CORRECTIONS/sanhw1/sanhw1.txt`, another
 sibling-repo dependency). `issue10/` is a Python-2 spelling-suggestion prototype
-(`python2 suggest.py inputword`, Levenshtein-based) that fails to parse under
-Python 3 — port-or-retire.
+that fails to parse under Python 3; slice #484 **retired** it as an archival
+snapshot (RETIRED headers on `suggest.py` and `levenshtein.py`), not a port.
 
 ### issues/ — archival workspaces (plus one live prototype)
 
@@ -601,8 +601,9 @@ The row-level source of truth for these calls is
 
 | Symptom | Cause | Cure |
 |---|---|---|
-| `IOError: Transcoder table … not found in …` | FSM XML missing from the module directory (or a caller overrode `transcoder_set_dir` to a directory without the tables) | Restore the XML beside `iast/transcoder.py`, or pass a directory that contains it; since slice #483 this fails loudly instead of passing input through |
-| `SyntaxError` on `print` or `xrange` | You ran a Python-2-only script (`stardict/make_babylon.py`, `issue10/*.py`, `updateByLine_python2.py`) under Python 3 | Use a py2 interpreter, or use the py3 twin (`updateByLine.py`); see the [interpreter table](#environment-prerequisites) |
+| `Missing transcoder table(s) …` from `make_babylon.py` | Required FSM XML is not beside `iast/transcoder.py` | Copy `slp1_deva.xml` (plus `as_slp1.xml`/`as_roman.xml` for acc/ap90/ben/bhs/bur) there; the exporter now refuses to write a partially converted file |
+| `IOError: Transcoder table … not found in …` | FSM XML missing from the module directory (or a caller overrode `transcoder_set_dir`) | Restore the XML beside `iast/transcoder.py`; since slice #483 this fails loudly instead of passing input through |
+| `SyntaxError` on `print` or `xrange` | You ran one of the three **retired** Python-2 snapshots (`issue10/suggest.py`, `issue10/levenshtein.py`, `updateByLine_python2.py`) under Python 3 | Do not port them: use `updateByLine.py` for corrections; the others are archival. See the [interpreter table](#environment-prerequisites) |
 | `UnicodeEncodeError: 'charmap' codec` printing Sanskrit on Windows | git-bash console encoding; the script lacks `sys.stdout.reconfigure(encoding='utf-8')` | Add the reconfigure line (present in all `eascii/` scripts as the model) |
 | `DeprecationWarning: codecs.open() is deprecated` spam on every run | Python 3.13+ deprecates `codecs.open`, which the older scripts (`updateByLine.py`, `ea.py`, `xmltag.py`, `chgtag.py`) still use | Cosmetic — output is unaffected (verified 18-07-2026 on Python 3.14.4). Silence with `python -W ignore::DeprecationWarning` if it obscures real output |
 | `redo_one.sh` / `redo_all.sh` can't find the input file | The `../../../cologne/csl-orig/...` sibling layout isn't in place | Recreate the umbrella layout (clone csl-orig under a shared `cologne/` parent) or edit the path; `eachanges-degree/` needs one *extra* `../` |
@@ -669,9 +670,7 @@ fixing several is gated on the taxonomy `human_decision` pass):
 
 - ~~Silent transcoder passthrough on missing FSM XML — both `transcoder.py` copies (P1).~~ **Fixed 30-11-2026, slice #483:** missing XML raises `IOError`.
 - ~~`stardict/transcoder.py` is a divergent duplicate of `iast/transcoder.py`.~~ **Fixed 30-11-2026, slice #483:** now a shim over the canonical `iast/` module.
-- Four scripts fail Python-3 parsing (`stardict/make_babylon.py`,
-  `enhancements/issue10/levenshtein.py` + `suggest.py`,
-  `enhancements/code/updateByLine_python2.py` twin kept deliberately).
+- ~~Four scripts fail Python-3 parsing.~~ **Slice #484 (30-11-2026):** `make_babylon.py` ported to Python 3; the other three (`issue10/levenshtein.py`, `issue10/suggest.py`, `updateByLine_python2.py`) are explicitly RETIRED archival snapshots with no port planned.
 - ~~No dependency manifest~~ — `pyproject.toml` added 30-11-2026 (slice #482); `flask*` needed only by the issue445 prototype.
 - `dictionary_init.sh` downloads over plain HTTP without verification (P2).
 - Thin CLIs: bare `sys.argv` indexing in `make_md.py`, `updateByLine.py` (P3).

@@ -1,4 +1,7 @@
-"""Levenshtein distance between 2 strings.
+"""RETIRED (cleanup slice #484, 30-11-2026): Python-2-only helper for the
+archived issue10 suggestion prototype; no port planned.
+
+Levenshtein distance between 2 strings.
     Source: http://en.wikibooks.org/wiki/Algorithm_Implementation/Strings/Levenshtein_distance#Python, first version
  Jan 5, 2015. This file copied from TM2013/vcpte/ejf/vac-vcp-cmp1/ folder.
 """

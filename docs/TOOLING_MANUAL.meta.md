@@ -114,6 +114,11 @@ for execution detail).
   table; `stardict/transcoder.py` is a shim over it. A `GOOD`/`WARNING` console
   line from `slp1_iast.py` is still the real consistency-check signal — the
   script's checks do not replace the XML parity check against the two PHP repos.
+- **Treating a retired script as still runnable.** Since slice #484 (30-11-2026)
+  only `stardict/make_babylon.py` was ported (Python 3 + `lxml`, with an early
+  FSM-table check); `issue10/suggest.py`, `issue10/levenshtein.py` and
+  `updateByLine_python2.py` carry RETIRED headers and remain Python-2-only by
+  design. Check the header before invoking or "fixing" one of them.
 - **Editing `iast/slp1_roman.xml` or `roman_slp1.xml` without running `install_local.sh`
   and pushing the two PHP-repo consumers.** The three copies are hand-synced; editing
   only the COLOGNE copy leaves the live site on stale tables.

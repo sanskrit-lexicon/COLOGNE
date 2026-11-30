@@ -1,0 +1,9 @@
+% first line is a file header, not an entry
+<L>1 root1
+A <b>alpha</b> and <b n="x">βETA</b>
+<> <i>γ</i>
+<LEND>
+[Page1]
+<L>2 root2
+See <b>δ</b>
+<LEND>

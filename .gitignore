@@ -1,5 +1,10 @@
 stardict/output/*.*
 *.pyc
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
 stardict/data/*
 stardict/trial.txt
 makemd/MD/*

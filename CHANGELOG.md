@@ -1,4 +1,4 @@
-_Created: 18-07-2026 · Last updated: 05-09-2026_
+_Created: 18-07-2026 · Last updated: 30-11-2026_
 
 # Changelog
 
@@ -8,6 +8,11 @@ version tags to date; entries accumulate under Unreleased until the maintainers
 choose to cut a first release.
 
 ## [Unreleased]
+
+### Added
+
+- **Active-core regression suite** (cleanup slice 4, [#482](https://github.com/sanskrit-lexicon/COLOGNE/issues/482)): 10 golden/CLI tests in [`tests/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tests) pin `updateByLine.py` (`new`/`ins`/`del`, stop-on-mismatch, odd transactions, out-of-range lines), `xmltag.gather` and `eascii.check_ea`. No production script was moved or edited.
+- **Dependency manifest** [`pyproject.toml`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/pyproject.toml) with workflow extras (`api`, `markdown`, `xmlvalidate`, `test`) and pytest configuration; CI now runs the suite on Python 3.11 and 3.13.
 
 ## [0.1.0] - 2026-08-30
 ### Fixed

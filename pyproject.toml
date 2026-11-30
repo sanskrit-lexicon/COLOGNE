@@ -1,0 +1,28 @@
+# Dependency metadata for the COLOGNE build-meta toolkit.
+# The active-core scripts covered by tests/ use only the Python standard library;
+# extras below are grouped by workflow so no contributor installs unused deps.
+# Ruff keeps its own config in ruff.toml, which takes precedence over this file.
+
+[project]
+name = "cologne-build-meta"
+version = "0.0.0"
+description = "Dependency metadata and test configuration for the COLOGNE build-meta tooling"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+api = ["flask>=2", "flask-restx>=1", "flask-cors>=4"]
+markdown = ["lxml>=4", "indic-transliteration>=3"]
+xmlvalidate = ["lxml>=4"]
+test = ["pytest>=7"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+# A metadata-only project: scripts stay in place, nothing is packaged yet.
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

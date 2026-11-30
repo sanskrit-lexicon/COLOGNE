@@ -1,0 +1,7 @@
+; paired change records: new, ins, del (text after 'del' is ignored)
+1 old line-one
+1 new LINE-ONE
+2 old line-two
+2 ins inserted-after-two
+3 old line-three
+3 del ignored

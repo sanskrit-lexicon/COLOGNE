@@ -1,6 +1,6 @@
 # COLOGNE
 
-_Created: 14-01-2014 · Last updated: 05-11-2026_
+_Created: 14-01-2014 · Last updated: 30-11-2026_
 
 The Cologne Digital Sanskrit Dictionaries (CDSL) project has been accumulating
 build tooling, one-off scripts, generated reports, and issue-tracked
@@ -61,6 +61,24 @@ maintainer can approve, override, defer, or ignore each proposed
 classification — this verification run's output was discarded (`git checkout`)
 afterward, so writing this README would not silently alter the repo's tracked
 cleanup state as a side effect.
+
+## Active-core tests
+
+The golden-file regression suite in
+[`tests/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tests) pins
+current behavior of `updateByLine.py`, `xmltag.py`, and `eascii/ea.py` — including
+the stop-on-old-line-mismatch rule and end-to-end CLI runs. Runtime dependencies
+are grouped by workflow (extras: `api`, `markdown`, `xmlvalidate`, `test`) in
+[`pyproject.toml`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/pyproject.toml);
+the tested scripts need only the standard library.
+
+```bash
+python -m pip install ".[test]"
+python -m pytest
+```
+
+CI runs the suite on Python 3.11 and 3.13. This is coverage added *before* any
+import/path refactor; moving scripts into a shared package remains a later slice.
 
 ## Issues overview
 

@@ -35,6 +35,23 @@ jobs:
             ruff check --output-format=github .
           fi
 
+  tests:
+    name: Active-core tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Exercises the [test] extra declared in pyproject.toml; the scripts
+      # under test themselves use only the standard library.
+      - run: pip install ".[test]"
+      - run: python -m pytest
+
   validate-change-files:
     name: Validate change-file format
     runs-on: ubuntu-latest

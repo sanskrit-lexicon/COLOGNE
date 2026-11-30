@@ -1,5 +1,9 @@
 ## list extended ascii characters  in each dictionary
 
+NOTE: Generated outputs in this directory (`eadata/*.txt`, `all_ea.txt`,
+`easummary*.tsv`) are marked `linguist-generated=true` in `../.gitattributes` —
+do not hand-edit. See `../docs/GENERATED_REPORTS.md`.
+
 python ea.py <input> <output>
 Input assumed to be one of the digitizations at Cologne
 Output lists all extended ascii characters, with counts.

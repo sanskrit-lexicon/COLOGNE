@@ -1,5 +1,9 @@
 ## list xml tags  in each dictionary
 
+NOTE: Generated outputs in this directory (`xmltag_*.txt`, `all_xmltags.txt`,
+`chgtag_gra.txt`, `chgtag_mw.txt`) are marked `linguist-generated=true` in
+`../.gitattributes` — do not hand-edit. See `../docs/GENERATED_REPORTS.md`.
+
 Ref: https://github.com/sanskrit-lexicon/COLOGNE/issues/366
 
 python xmltag.py <input> <output>

@@ -1,4 +1,8 @@
 """
+RETIRED (cleanup slice #484, 30-11-2026): Python-2-only suggestion prototype,
+archived as-is with no caller in the repo. No port planned; use a maintained
+spelling-suggestion service if this experiment is revived.
+
 python suggest.py inputword
 
 this gives the suggestions for possible headword based on these assumptions

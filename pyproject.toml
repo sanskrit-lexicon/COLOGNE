@@ -14,7 +14,7 @@ dependencies = []
 api = ["flask>=2", "flask-restx>=1", "flask-cors>=4"]
 markdown = ["lxml>=4", "indic-transliteration>=3"]
 xmlvalidate = ["lxml>=4"]
-test = ["pytest>=7"]
+test = ["pytest>=7", "lxml>=4"]
 
 [build-system]
 requires = ["setuptools>=61"]

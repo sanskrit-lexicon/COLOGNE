@@ -11,6 +11,7 @@ choose to cut a first release.
 
 ### Fixed
 
+- **Python 3 exporter** (cleanup slice 6, [#484](https://github.com/sanskrit-lexicon/COLOGNE/issues/484)): `stardict/make_babylon.py` ported to Python 3 (`print()`, `range`, bytes→text decoding, raw regex replacements), with an early check for required FSM tables and a clear error before any partial output is written; `stardict/redo.sh` now calls `python3`. The three unneeded legacy scripts (`issue10/suggest.py`, `issue10/levenshtein.py`, `updateByLine_python2.py`) are explicitly marked RETIRED as archival snapshots. Three new tests (18 total).
 - **Transliteration consolidation** (cleanup slice 5, [#483](https://github.com/sanskrit-lexicon/COLOGNE/issues/483)): `iast/transcoder.py` is now the single maintained implementation; its FSM XML tables resolve beside the module (no CWD dependence) and a missing table raises `IOError` instead of silently passing input through. `stardict/transcoder.py` is now a thin shim over it, preserving the `import transcoder` contract for `make_babylon.py`. `iast/slp1_iast.py` no longer overrides the table directory and its consistency checks resolve XML module-relatively. Five new tests cover canonical lookup, elements, loud failure and the shim.
 
 ### Added

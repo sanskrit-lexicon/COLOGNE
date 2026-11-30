@@ -1,6 +1,6 @@
 # TOOLING_MANUAL.md — metadoc
 
-_Created: 11-07-2026 · Last updated: 04-10-2026_
+_Created: 11-07-2026 · Last updated: 30-11-2026_
 
 Companion record for
 [docs/TOOLING_MANUAL.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
@@ -107,12 +107,13 @@ for execution detail).
   `csl-websanlexicon`) — a bare GitHub checkout will fail on input paths, and that
   failure is layout, not a tool bug, per the manual's own Environment section.
   Misreading such a failure as "the script is broken" is the most likely error.
-- **Reading transcoder silence as success.** Both `iast/transcoder.py` and its
-  divergent copy `stardict/transcoder.py` return input **unchanged instead of
-  erroring** when they cannot find their FSM XML tables (wrong CWD, or a missing
-  `stardict/data/transcoder/`) — the manual flags this as a P1 silent-passthrough
-  defect. A `GOOD`/`WARNING` console line from `slp1_iast.py`, not silence, is the
-  real success signal; treating "no error" as "it worked" is the documented trap.
+- **Reading transcoder silence as success (resolved 30-11-2026, slice #483).**
+  The historical trap was that both `transcoder.py` copies returned input
+  **unchanged** when their FSM XML was missing. `iast/transcoder.py` is now the
+  single source, resolves XML beside itself, and raises `IOError` on a missing
+  table; `stardict/transcoder.py` is a shim over it. A `GOOD`/`WARNING` console
+  line from `slp1_iast.py` is still the real consistency-check signal — the
+  script's checks do not replace the XML parity check against the two PHP repos.
 - **Editing `iast/slp1_roman.xml` or `roman_slp1.xml` without running `install_local.sh`
   and pushing the two PHP-repo consumers.** The three copies are hand-synced; editing
   only the COLOGNE copy leaves the live site on stale tables.

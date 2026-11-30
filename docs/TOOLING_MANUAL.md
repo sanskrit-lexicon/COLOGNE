@@ -1,6 +1,6 @@
 # COLOGNE cross-cutting tooling — operator manual
 
-_Created: 11-07-2026 · Last updated: 23-07-2026_
+_Created: 11-07-2026 · Last updated: 30-11-2026_
 
 This is the operator manual for the [COLOGNE](https://github.com/sanskrit-lexicon/COLOGNE)
 build-meta repository of the Cologne Digital Sanskrit Lexicon (CDSL) project. The test
@@ -345,11 +345,11 @@ copies both XMLs into `csl-apidev/utilities/transcoder/` and
   `slp1_iast.py`'s checks guard local consistency but nothing enforces parity with
   the installed copies. After editing, always run `install_local.sh` and push both
   consumers, or the site drifts from the source of truth.
-- `slp1_iast.py` calls `transcoder.transcoder_set_dir('')`, which resolves the XML
-  tables relative to the **current directory** — run it from anywhere but `iast/`
-  and the transcoder loads nothing and *silently returns input unchanged* (the same
-  silent-passthrough defect flagged as P1 in
-  [ARCHITECTURE_REVIEW.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md)).
+- `slp1_iast.py` used to call `transcoder.transcoder_set_dir('')`, which resolved
+  the XML tables relative to the **current directory**. Removed in cleanup slice 5
+  (#483): the canonical module now resolves tables relative to its own location,
+  so the script runs from any CWD. Its `check2`/`check3` file arguments were made
+  module-relative in the same pass.
 
 ### makemd/ — Markdown export for a Hugo site
 
@@ -452,15 +452,16 @@ Reads `<pathToDicts>/<id>/<id>xml/xml/<id>.xml` from a local mirror named
 (`stardict-editor`/`dictzip`) then compiles. Per-dictionary cleanup quirks are
 hardcoded inside the script.
 
-**The silent-transliteration trap (P1):**
+**Transliteration source of truth (fixed in cleanup slice 5, #483):**
+[iast/transcoder.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/iast/transcoder.py)
+is the single maintained Python implementation. Its FSM XML tables resolve beside
+the module, so `rAma` → `rāma` works from any CWD; a missing table now raises
+`IOError` instead of silently returning the input unchanged.
 [stardict/transcoder.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/stardict/transcoder.py)
-is a divergent copy of `iast/transcoder.py` that looks for its FSM XML tables in
-`stardict/data/transcoder/` — **a directory that does not exist**. When the table
-file is missing, the transcoder returns the input **unchanged instead of erroring**,
-so `make_babylon.py` can produce entire `.babylon` files with raw SLP1 where
-Devanagari was intended, and no error tells you. Before any real run, copy the needed
-`slp1_deva.xml` (etc.) tables into `stardict/data/transcoder/` and spot-check the
-output for Devanagari.
+is now a thin compatibility shim delegating to `iast/`, keeping the
+`import transcoder` contract of `make_babylon.py`. No `stardict/data/transcoder/`
+directory is needed. Note `make_babylon.py` itself is still Python-2-only — see
+slice #484.
 
 ### api/ — REST API design spec (2020, not code)
 
@@ -600,7 +601,7 @@ The row-level source of truth for these calls is
 
 | Symptom | Cause | Cure |
 |---|---|---|
-| Transcoded text comes back unchanged (SLP1 in, SLP1 out), no error | `transcoder.py` couldn't find its FSM XML (wrong CWD, or `stardict/data/transcoder/` absent) and **silently passes input through** | Run from `iast/`; for stardict, create `data/transcoder/` and copy the tables in; spot-check output for Devanagari |
+| `IOError: Transcoder table … not found in …` | FSM XML missing from the module directory (or a caller overrode `transcoder_set_dir` to a directory without the tables) | Restore the XML beside `iast/transcoder.py`, or pass a directory that contains it; since slice #483 this fails loudly instead of passing input through |
 | `SyntaxError` on `print` or `xrange` | You ran a Python-2-only script (`stardict/make_babylon.py`, `issue10/*.py`, `updateByLine_python2.py`) under Python 3 | Use a py2 interpreter, or use the py3 twin (`updateByLine.py`); see the [interpreter table](#environment-prerequisites) |
 | `UnicodeEncodeError: 'charmap' codec` printing Sanskrit on Windows | git-bash console encoding; the script lacks `sys.stdout.reconfigure(encoding='utf-8')` | Add the reconfigure line (present in all `eascii/` scripts as the model) |
 | `DeprecationWarning: codecs.open() is deprecated` spam on every run | Python 3.13+ deprecates `codecs.open`, which the older scripts (`updateByLine.py`, `ea.py`, `xmltag.py`, `chgtag.py`) still use | Cosmetic — output is unaffected (verified 18-07-2026 on Python 3.14.4). Silence with `python -W ignore::DeprecationWarning` if it obscures real output |
@@ -666,13 +667,12 @@ The row-level source of truth for these calls is
 [ARCHITECTURE_REVIEW.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md);
 fixing several is gated on the taxonomy `human_decision` pass):
 
-- Silent transcoder passthrough on missing FSM XML — both `transcoder.py` copies (P1).
-- `stardict/transcoder.py` is a divergent duplicate of `iast/transcoder.py` —
-  consolidation is Human Approval Queue priority 1.
+- ~~Silent transcoder passthrough on missing FSM XML — both `transcoder.py` copies (P1).~~ **Fixed 30-11-2026, slice #483:** missing XML raises `IOError`.
+- ~~`stardict/transcoder.py` is a divergent duplicate of `iast/transcoder.py`.~~ **Fixed 30-11-2026, slice #483:** now a shim over the canonical `iast/` module.
 - Four scripts fail Python-3 parsing (`stardict/make_babylon.py`,
   `enhancements/issue10/levenshtein.py` + `suggest.py`,
   `enhancements/code/updateByLine_python2.py` twin kept deliberately).
-- No dependency manifest; `flask*` needed only by the issue445 prototype.
+- ~~No dependency manifest~~ — `pyproject.toml` added 30-11-2026 (slice #482); `flask*` needed only by the issue445 prototype.
 - `dictionary_init.sh` downloads over plain HTTP without verification (P2).
 - Thin CLIs: bare `sys.argv` indexing in `make_md.py`, `updateByLine.py` (P3).
 - `xmltag/xmltag.py` carries dead code (unreachable `print`, unused `chkgreek`);

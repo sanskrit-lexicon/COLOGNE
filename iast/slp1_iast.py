@@ -3,10 +3,14 @@
   Print information regarding slp1-iast transcoding.
 """
 from __future__ import print_function
-import sys,codecs,re
+import sys,codecs,re,os
+
+XML_DIR = os.path.dirname(os.path.abspath(__file__))
 #sys.path.append('../')
 import transcoder
-transcoder.transcoder_set_dir('')
+# The canonical module resolves its XML tables relative to its own location;
+# the old explicit '' pointed at the current directory and broke every CWD
+# except iast/. Do not reintroduce a CWD-dependent directory override here.
 import xml.etree.ElementTree as ET  # for parsing slp1_roman.xml
 import unicodedata  # used in freq_write to give unicode character names
 
@@ -95,8 +99,8 @@ def file_to_slp_dict(filein,islp):
     d[slp1] = iast
  return d
 def check2():
- file1 = 'slp1_roman.xml'
- file2 = 'roman_slp1.xml'
+ file1 = os.path.join(XML_DIR,'slp1_roman.xml')
+ file2 = os.path.join(XML_DIR,'roman_slp1.xml')
  d1 = file_to_slp_dict(file1,1)
  d2 = file_to_slp_dict(file2,2)
  slp1_d1 = list(d1.keys())
@@ -130,8 +134,8 @@ def file_to_iast_dict(filein,islp):
     d[iast] = slp1
  return d
 def check3():
- file1 = 'slp1_roman.xml'
- file2 = 'roman_slp1.xml'
+ file1 = os.path.join(XML_DIR,'slp1_roman.xml')
+ file2 = os.path.join(XML_DIR,'roman_slp1.xml')
  d1 = file_to_iast_dict(file1,1)
  d2 = file_to_iast_dict(file2,2)
  iast_d1 = list(d1.keys())

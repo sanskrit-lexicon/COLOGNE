@@ -33,18 +33,14 @@ import xml.etree.ElementTree as ET
 ## Ralph Bunker.
 ## This software is made available under the Creative Commons
 ## Creative Commons Attribution Non-Commercial Share Alike license available in full at <ptr target="http:##creativecommons.org/licenses/by-nc-sa/3.0/legalcode"/>, and summarized at <ptr target="http:##creativecommons.org/licenses/by-nc-sa/3.0/"/>.  Permission is granted to build upon this work non-commercially, as long as credit is explicitly acknowledged exactly as described herein and derivative work is distributed under the same license.
-## Assume transcoder xml files are in directory ../data/transcoder,
-## relative to the directory containing this transcoder.php file
+## Canonical Python transliteration module for COLOGNE.
+## The FSM XML tables live beside this file (iast/), so the default lookup is
+## module-relative and works from any current directory. A missing table now
+## raises an error instead of silently returning the input unchanged.
 
 ## two global variables
-# Assume transcoder xml files are in directory ../data/transcoder,
-# relative to the directory containing this transcoder.py file
-
-
 global transcoder_dir,transcoder_fsmarr
-transcoder_dir =os.path.dirname(os.path.abspath(__file__))
-transcoder_dir = os.path.dirname(transcoder_dir) ## parent
-transcoder_dir += "/data/transcoder"
+transcoder_dir = os.path.dirname(os.path.abspath(__file__))
 transcoder_fsmarr = {}  # a dictionary. keys are from+to
 global python_version
 python_version = sys.version[0]  # first character: 2 or 3
@@ -66,11 +62,10 @@ def transcoder_fsm(sfrom,to) :
  elif sfrom.startswith('hkt') and to.startswith('tamil'):
   regexCode = 'hkt_tamil'
 
- filein = transcoder_dir + '/' + fromto + ".xml"
+ filein = os.path.join(transcoder_dir, fromto + ".xml")
  if (not os.path.exists(filein)) :
-  #  print("file does not exist = " + filein)
-  return
-  # print("file exists = " + filein)
+  # IOError is OSError on Python 3; this keeps the module dual-version.
+  raise IOError("Transcoder table %s not found in %s" % (fromto + ".xml", transcoder_dir))
  tree = ET.parse(filein)
  xml = tree.getroot()
  attributes = xml.attrib
@@ -255,10 +250,7 @@ def transcoder_processString(line,from1,to) :
   fsm = transcoder_fsmarr[fromto]
  else:
   transcoder_fsm(from1,to)
-  if (fromto in transcoder_fsmarr):
-   fsm = transcoder_fsmarr[fromto]
-  else:
-   return line
+  fsm = transcoder_fsmarr[fromto]  # raises KeyError if the table was missing
  currentState=fsm['start']
  fsmentries = fsm['fsm']
  states = fsm['states']

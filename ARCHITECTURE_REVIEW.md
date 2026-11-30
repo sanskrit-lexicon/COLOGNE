@@ -1,8 +1,15 @@
-_Created: 15-05-2026 · Last updated: 05-09-2026_
+_Created: 15-05-2026 · Last updated: 30-11-2026_
 
 # COLOGNE Code and Architecture Review
 
 Reviewed: 2026-05-15
+
+> **Status 30-11-2026:** this is the original review, kept as the historical
+> baseline. Implementation is tracked in the ratified cleanup taxonomy and its
+> nine slices: #479 and #482 (tests/dependency manifest) are closed; #483
+> (transliteration consolidation, the P1 findings above) landed 30-11-2026;
+> #480, #481, #484–#487 remain open. See
+> [`.ai_state.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.ai_state.md).
 
 ## Executive Summary
 

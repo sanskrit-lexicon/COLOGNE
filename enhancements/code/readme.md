@@ -59,7 +59,7 @@ of the *xmllint* utility of Linux operating systems.
 
 
 ### dictionary_init.sh
-This downloads a 'working environment' for a given dictionary.  The downloads are from aws blobs.
+This downloads a 'working environment' for a given dictionary over HTTPS (`curl -fSL` + `unzip -tq` verification; override base URL with `CDSL_BLOB_BASE_URL`). The downloads are from aws blobs.
 
 I suggest you do the following as preparation.
 In your server path  (e.g., \c\xampp\htdocs\),  make a 'cologne' directory.

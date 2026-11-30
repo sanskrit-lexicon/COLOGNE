@@ -12,10 +12,10 @@ Only considers lines within an 'entry',
 Thus, excludes characters in digitization of front-matter, appendices, etc.
 that are not within an entry.
 
-# To redo for one dictionary xxx
+# To redo for one dictionary xxx (override default ../../../cologne/csl-orig with CSL_ORIG=...)
 sh redo_one.sh xxx
 # Relative file location designed to work on local installation
-# output is a file in eadata directory.
+# output is a file in eadata directory (override with OUT_DIR=...).
 
 # Do redo for all 
 sh redo_all.sh

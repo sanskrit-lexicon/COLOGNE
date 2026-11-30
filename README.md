@@ -34,6 +34,7 @@ improvement backlog lives in
 - [docs/cleanup/taxonomy_proposals.csv](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/taxonomy_proposals.csv) — per-file approval CSV
 - [docs/cleanup/cleanup_issue_backlog.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/cleanup_issue_backlog.md) — proposed cleanup issue backlog
 - [docs/GENERATED_REPORTS.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/GENERATED_REPORTS.md) — inventory, regeneration commands, and storage policy for the 90 `mark-generated` reports (marked in [`.gitattributes`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.gitattributes))
+- [issues/README.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/issues/README.md) — archival policy and index for the 248 `archive-no-refactor` files in `issues/` (plus prototype exceptions)
 
 ## Usage example — executed, real output
 

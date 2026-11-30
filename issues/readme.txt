@@ -1,5 +1,10 @@
 COLOGNE/issues/readme.txt
 
+Policy (#481): Historical issue directories below are archival snapshots
+(`archive-no-refactor`). Preserve for provenance; do not refactor or
+deduplicate. See issues/README.md for the full index and prototype exceptions
+(issue441-issue443, issue445, tracked in #485).
+
 work related to individual issues.
 * 407  A very peculiar error associated with 'accent' marking preceding a vowel
 * issue422 hwextra-Lbody conversion for ACC dictionary
@@ -12,3 +17,5 @@ work related to individual issues.
 * issue429 hwextra-Lbody conversion for SHS dictionary
 * issue431 hwextra-Lbody conversion for SKD dictionary
 * issue432 hwextra-Lbody conversion for VCP dictionary
+* issue438 Trial to expand <ls> tags from pwg.xml
+* issue441, issue442, issue443, issue445 Prototypes (tracked in #485)

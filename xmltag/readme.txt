@@ -11,7 +11,7 @@ Input assumed to be one of the digitizations at Cologne
 Output lists all xml-type tags, with counts.
 For some details see comments in xmltag.py.
 
-# To redo for one dictionary xxx
+# To redo for one dictionary xxx (override default ../../../cologne/csl-orig with CSL_ORIG=...)
 sh redo_one.sh xxx
 # Relative file location designed to work on local installation
 

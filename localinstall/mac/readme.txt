@@ -6,7 +6,7 @@ Peter Scharf provides notes:
 * macCologneDictInstallation installation of php, and configuration.
 * notes.txt  Installation of Cologne dictionary displays, homepage, etc.
   * download1.sh  (revised to download2.sh)
-  * download2.sh  downloads and installs one dictionary
+  * download2.sh  downloads and installs one dictionary over HTTPS (`curl -fSL` + zip integrity check)
   * .htaccess  So simple-search link of homepage works.
 
 Note: This local installation is a variation of that described in the

@@ -21,6 +21,8 @@ python slp1_iast.py slp1_roman.xml slp1_iast.txt
 Generates useful display of transcoding between slp1 and iast,
 and does several consistency checks between
 slp1_roman.xml and roman_slp1.xml.
+NOTE: `slp1_iast.txt` is a generated output marked `linguist-generated=true` in
+`../.gitattributes` — regenerate with the command above rather than hand-editing.
 -------------------------------------------------------------
 
 sh install_local.sh

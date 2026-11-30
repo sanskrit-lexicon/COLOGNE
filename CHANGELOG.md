@@ -15,6 +15,7 @@ choose to cut a first release.
 
 ### Added
 
+- **Generated-report markings & regeneration docs** (cleanup slice 2, [#480](https://github.com/sanskrit-lexicon/COLOGNE/issues/480)): [`.gitattributes`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.gitattributes) marks all 90 `mark-generated` files (`xmltag/`, `eascii/`, `iast/slp1_iast.txt`) with `linguist-generated=true`, [`docs/GENERATED_REPORTS.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/GENERATED_REPORTS.md) documents their regeneration commands and retained-baseline storage policy, and [`tests/test_generated_reports.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_generated_reports.py) pins exact parity with `taxonomy_proposals.csv`.
 - **Active-core regression suite** (cleanup slice 4, [#482](https://github.com/sanskrit-lexicon/COLOGNE/issues/482)): 10 golden/CLI tests in [`tests/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tests) pin `updateByLine.py` (`new`/`ins`/`del`, stop-on-mismatch, odd transactions, out-of-range lines), `xmltag.gather` and `eascii.check_ea`. No production script was moved or edited.
 - **Dependency manifest** [`pyproject.toml`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/pyproject.toml) with workflow extras (`api`, `markdown`, `xmlvalidate`, `test`) and pytest configuration; CI now runs the suite on Python 3.11 and 3.13.
 

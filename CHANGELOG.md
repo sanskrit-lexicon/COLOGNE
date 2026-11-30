@@ -9,6 +9,10 @@ choose to cut a first release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Transliteration consolidation** (cleanup slice 5, [#483](https://github.com/sanskrit-lexicon/COLOGNE/issues/483)): `iast/transcoder.py` is now the single maintained implementation; its FSM XML tables resolve beside the module (no CWD dependence) and a missing table raises `IOError` instead of silently passing input through. `stardict/transcoder.py` is now a thin shim over it, preserving the `import transcoder` contract for `make_babylon.py`. `iast/slp1_iast.py` no longer overrides the table directory and its consistency checks resolve XML module-relatively. Five new tests cover canonical lookup, elements, loud failure and the shim.
+
 ### Added
 
 - **Active-core regression suite** (cleanup slice 4, [#482](https://github.com/sanskrit-lexicon/COLOGNE/issues/482)): 10 golden/CLI tests in [`tests/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tests) pin `updateByLine.py` (`new`/`ins`/`del`, stop-on-mismatch, odd transactions, out-of-range lines), `xmltag.gather` and `eascii.check_ea`. No production script was moved or edited.

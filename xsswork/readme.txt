@@ -1,3 +1,8 @@
+Status (#487): HISTORICAL SECURITY NOTE (read-only; owner: @funderburkjim / PHP web maintainers).
+Do NOT copy the str_replace blacklist sketch below — it is bypass-prone and corrupts
+legitimate queries. Real XSS fixes use contextual output escaping in the PHP repos
+(csl-websanlexicon / csl-apidev). See docs/REFERENCE_OWNERSHIP.md.
+
 work related to removing xss vulnerabilities
 Begun 10-12-2022
 https://www.sanskrit-lexicon.uni-koeln.de/scans/PWGScan/disp1/index.php?key=%22%3E%3E%3Cimg%20src=x%20onerror=confirm(%22xss%22)%3E

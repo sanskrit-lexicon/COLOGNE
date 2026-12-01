@@ -1,4 +1,5 @@
-_Created: 26-01-2021 · Last updated: 05-09-2026_
+_Created: 26-01-2021 · Last updated: 01-12-2026_
+_Status (#487): CANONICAL RUNBOOK (owner: CDSL maintainers — `csl-pywork` / `csl-websanlexicon` / `csl-apidev` / `hwnorm1`). Summarized in [`docs/TOOLING_MANUAL.md`](docs/TOOLING_MANUAL.md#adding-a-new-dictionary-to-cdsl); see [`docs/REFERENCE_OWNERSHIP.md`](docs/REFERENCE_OWNERSHIP.md)._
 
 # Step1. Make it work.
 1. Created a folder 'xxx' in csl-orig/v02

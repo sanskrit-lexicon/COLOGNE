@@ -36,6 +36,7 @@ improvement backlog lives in
 - [docs/GENERATED_REPORTS.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/GENERATED_REPORTS.md) — inventory, regeneration commands, and storage policy for the 90 `mark-generated` reports (marked in [`.gitattributes`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.gitattributes))
 - [issues/README.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/issues/README.md) — archival policy and index for the 248 `archive-no-refactor` files in `issues/` (plus prototype exceptions)
 - [docs/ARCHIVAL_WORKSPACES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/ARCHIVAL_WORKSPACES.md) — full 270-file `archival-issue` inventory (including `eascii/eachanges-degree/` and `enhancements/` snapshots) and duplicated script families
+- [docs/REFERENCE_OWNERSHIP.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/REFERENCE_OWNERSHIP.md) — ownership and status (`canonical` vs. `historical` / `external-inventory`) for reference, AWS inventory, and governance files (cleanup slice 9, #487)
 
 ## Usage example — executed, real output
 

@@ -6,10 +6,11 @@ Reviewed: 2026-05-15
 
 > **Status 30-11-2026:** this is the original review, kept as the historical
 > baseline. Implementation is tracked in the ratified cleanup taxonomy and its
-> nine slices: #479, #482 (tests/dependency manifest), #483 (transliteration
-> consolidation) and #484 (Python 3 port for `make_babylon.py`; the other three
-> legacy scripts retired) landed by 30-11-2026; #480, #481, #485–#487 remain
-> open. See
+> nine slices: #479, #480 (generated reports), #481 (archival issue
+> workspaces), #482 (tests/dependency manifest), #483 (transliteration
+> consolidation), #484 (Python 3 port for `make_babylon.py`; the other three
+> legacy scripts retired), and #486 (ops/download hardening) landed by
+> 30-11-2026; #485 and #487 remain open. See
 > [`.ai_state.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.ai_state.md).
 
 ## Executive Summary

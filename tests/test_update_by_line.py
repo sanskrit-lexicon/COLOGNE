@@ -48,3 +48,13 @@ def test_malformed_pair_is_rejected(tmp_path):
     changes.write_text("1 new x\n1 new y\n", encoding="utf-8")
     with pytest.raises(SystemExit):
         ubl.init_changein(str(changes))
+
+
+def test_zero_line_number_is_rejected_and_writes_nothing(tmp_path):
+    """lnum == 0 must not wrap to recs[-1] (it silently rewrote the last line)."""
+    changes = tmp_path / "zero.txt"
+    changes.write_text("0 old line-four\n0 new SILENT-WRONG-LINE\n", encoding="utf-8")
+    out = tmp_path / "out.txt"
+    with pytest.raises(SystemExit):
+        ubl.update(str(INPUT), str(changes), str(out))
+    assert not out.exists()

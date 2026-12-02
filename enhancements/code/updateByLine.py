@@ -97,6 +97,12 @@ def update(filein,changein,fileout):
  counter = {}
  for change in changes:
   lnum = int(change.lnumstr)
+  # Line numbers start at 1. Reject anything below that BEFORE indexing:
+  # recs[-1] is a valid Python expression for lnum == 0 and silently rewrites
+  # the LAST line of the input, which is worse than any error message.
+  if lnum < 1:
+   print("lnum error: ", change.lnumstr, "(line numbers start at 1)")
+   exit(1)
   irec = lnum - 1 # since lnum assumed to start at 1
   try:
    oldrec = recs[irec]

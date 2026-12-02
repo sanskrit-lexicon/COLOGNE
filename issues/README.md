@@ -30,7 +30,7 @@ Per cleanup slice 3 ([#481](https://github.com/sanskrit-lexicon/COLOGNE/issues/4
 - [`issue432/`](issue432/) — `hwextra-Lbody` conversion for `VCP`
 - [`issue438/`](issue438/) — Trial to expand `<ls>` tags from `pwg.xml`
 
-### Prototype Exceptions (`promote-or-sunset` — 17 files across 4 dirs, tracked in [#485](https://github.com/sanskrit-lexicon/COLOGNE/issues/485))
+### Prototype Exceptions (sunsetted — 17 files across 4 dirs, [#485](https://github.com/sanskrit-lexicon/COLOGNE/issues/485); see [`docs/PROTOTYPES.md`](../docs/PROTOTYPES.md))
 
 - [`issue441/`](issue441/) — XML/XSL display transform prototype
 - [`issue442/`](issue442/) — Babylon export prototype

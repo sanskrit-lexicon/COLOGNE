@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-""" afem.py
+"""SUNSET (cleanup slice #485, 02-12-2026): legacy headword snapshot generator.
+Reads sibling ../../../CORRECTIONS/sanhw1/sanhw1.txt; kept only as provenance
+for the archival hw11.txt snapshot. See docs/PROTOTYPES.md.
+
+afem.py
 
 To generate words ending with 'a' and having feminine gender.
   

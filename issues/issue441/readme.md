@@ -1,4 +1,6 @@
-_Created: 30-03-2025 · Last updated: 05-09-2026_
+_Created: 30-03-2025 · Last updated: 02-12-2026_
+
+> **Status (`#485` — SUNSET):** Archival XML/XSLT display experiment with no production caller. Preserved for reference only; see [`docs/PROTOTYPES.md`](../../docs/PROTOTYPES.md).
 
 # README
 

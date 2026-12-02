@@ -1,3 +1,8 @@
+"""SUNSET (cleanup slice #485, 02-12-2026): archival HTML-to-Babylon prototype.
+Superseded by the maintained Python 3 exporter in stardict/make_babylon.py
+(ported in #484). See docs/PROTOTYPES.md.
+"""
+
 import sys
 from html.parser import HTMLParser
 

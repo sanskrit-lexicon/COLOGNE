@@ -1,3 +1,9 @@
+"""SUNSET (cleanup slice #485, 02-12-2026): local-only Flask API prototype.
+DO NOT DEPLOY (P1 in ARCHITECTURE_REVIEW.md: debug=True, blanket CORS,
+full-table SQLite scan, unvalidated regexes). Production APIs live in
+csl-apidev. See docs/PROTOTYPES.md.
+"""
+
 import sqlite3
 import re
 import os

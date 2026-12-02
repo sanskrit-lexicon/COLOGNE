@@ -1,4 +1,6 @@
-_Created: 30-03-2025 · Last updated: 05-09-2026_
+_Created: 30-03-2025 · Last updated: 02-12-2026_
+
+> **Status (`#485` — SUNSET / LOCAL PROTOTYPE ONLY, DO NOT DEPLOY):** Flagged P1 in [`ARCHITECTURE_REVIEW.md`](../../ARCHITECTURE_REVIEW.md) (`debug=True`, blanket CORS, full-table scans, unvalidated regexes, `.html()` injection). Production APIs live in `csl-apidev`; see [`docs/PROTOTYPES.md`](../../docs/PROTOTYPES.md).
 
 # Issue 445: Enhancements and API Development
 

@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+"""RETIRED (cleanup slice #485, 02-12-2026): Python-2-only helper (uses
+string.maketrans); its only caller (enhancements/issue10/suggest.py) was
+retired in #484. Preserved as an archival snapshot; see docs/PROTOTYPES.md.
+"""
 import sys, re
 import codecs
 import string

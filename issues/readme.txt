@@ -18,4 +18,4 @@ work related to individual issues.
 * issue431 hwextra-Lbody conversion for SKD dictionary
 * issue432 hwextra-Lbody conversion for VCP dictionary
 * issue438 Trial to expand <ls> tags from pwg.xml
-* issue441, issue442, issue443, issue445 Prototypes (tracked in #485)
+* issue441, issue442, issue443, issue445 Prototypes (sunsetted in #485; see docs/PROTOTYPES.md)

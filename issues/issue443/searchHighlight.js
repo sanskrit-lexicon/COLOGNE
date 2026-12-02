@@ -1,3 +1,7 @@
+// SUNSET (cleanup slice #485, 02-12-2026): archival browser prototype only.
+// Builds RegExp from raw input and writes via innerHTML; do not deploy.
+// See docs/PROTOTYPES.md.
+
 document.addEventListener("DOMContentLoaded", function () {
     // Create search & transliteration UI
     const searchContainer = document.createElement("div");

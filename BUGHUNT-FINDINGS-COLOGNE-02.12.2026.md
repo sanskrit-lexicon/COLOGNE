@@ -207,3 +207,68 @@ wrong, which is the kind of line an operator reads and stops at. Report-only.
 - `stardict/` is excluded from ruff too, and its `make_babylon.py` is the only remaining Python-3 exporter
   surface with no test at all.
 - Nothing in this report was auto-fixed except HIGH-1 (MG ruling 26-09-2026: HIGH code only).
+
+---
+
+## Pass 2 — Interactive day hunt (post-PR #509 @ `857dce2`)
+
+Scope: newly extracted [`cologne_tools/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/cologne_tools)
+(`__init__.py`, `changes.py`, `entries.py`, `transliteration.py`, `unicode_audit.py`, `xml_tags.py`),
+`scripts/`, `enhancements/code/xmlvalidate.py`, and class-sibling sweep of `HIGH-1` across the repo
+(respecting `archive-no-refactor` for `issues/` and `eascii/eachanges-degree/`).
+
+Result: **0 new HIGH, 2 new MEDIUM, 2 new LOW** (+ 1 archival `HIGH-1` class sibling noted; `L-3` still live
+via `skip_first_line=True` in `cologne_tools/unicode_audit.py#L33`).
+
+### 🟠 MEDIUM-6 — `cologne_tools/unicode_audit.py`: `unicodedata.name()` crashes on unnamed codepoints
+
+[`cologne_tools/unicode_audit.py#L51`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/unicode_audit.py#L51)
+(also [`#L77`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/unicode_audit.py#L77) and
+[`#L92`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/unicode_audit.py#L92))
+
+`write_extended_ascii_report`, `filter_by_unicode_prefix`, and `format_summary_tsv_lines` call
+`unicodedata.name(ch)` without a default fallback. Any C1 control character (`U+0080`–`U+009F`),
+Private Use Area codepoint (`U+E000`–`U+F8FF`), or unassigned character in a digitization stream
+raises `ValueError: no such name` and aborts the audit mid-report (unlike
+[`enhancements/code/unicode_dump.py#L38-L44`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/unicode_dump.py#L38-L44),
+which handles `ValueError`).
+
+Live evidence (probe on `origin/main@857dce2`):
+
+```text
+lines = ["% header", "<L>1", "bad char \x80 and pua \ue000", "<LEND>"]
+counts = {'\x80': 1, '\ue000': 1}
+write_extended_ascii_report -> ValueError: no such name
+filter_by_unicode_prefix    -> ValueError: no such name
+format_summary_tsv_lines    -> ValueError: no such name
+```
+
+### 🟠 MEDIUM-7 — `enhancements/code/xmlvalidate.py`: exits `0` when DTD validation fails
+
+[`enhancements/code/xmlvalidate.py#L14-L20`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/xmlvalidate.py#L14-L20)
+
+When `dtd.validate(root)` returns `False`, `validate()` prints `"Problem validating"` and the first
+error, then returns normally so the process exits `0`. Any shell caller (`&&`, `set -e`, CI step)
+treats invalid XML as a pass.
+
+Live evidence (probe on `origin/main@857dce2`):
+
+```text
+$ python3 enhancements/code/xmlvalidate.py bad.xml t.dtd
+Problem validating
+.../bad.xml:1:0:ERROR:VALID:DTD_CONTENT_MODEL: Element root content does not follow the DTD, expecting (a), got (wrong)
+(returncode: 0)
+```
+
+### 🟡 LOW findings (Pass 2)
+
+| # | Where | What |
+|---|---|---|
+| L-8 | [`cologne_tools/changes.py#L84-L90`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/changes.py#L84-L90) | `new` / `del` assign `[change.newtext]` / `[]` directly instead of `oldrec.pop()` as in the legacy script, so an `ins` followed by `new` on the same input line silently drops the inserted line (`['replaced', 'beta']` instead of preserving `'inserted'`). |
+| L-9 | [`cologne_tools/xml_tags.py#L18`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/xml_tags.py#L18) | `re.sub(r" .*$", "", match.group(1))` leaves a trailing `/` on attribute-less self-closing tags (`<pb/>` → `'pb/'`, while `<div n="1"/>` → `'div'`). |
+| — | [`eascii/eachanges-degree/updateByLine.py#L99-L105`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/eascii/eachanges-degree/updateByLine.py#L99-L105) | Archival class sibling of `HIGH-1` (`irec = lnum - 1` wraps `lnum=0` to `recs[-1]`). Frozen under `archive-no-refactor` ([`docs/ARCHIVAL_WORKSPACES.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/ARCHIVAL_WORKSPACES.md)); report-only. |
+
+### Verified green (Pass 2 @ `857dce2`)
+
+- `python3 -m pytest tests/ -q` → **41 passed**.
+- `python3 scripts/changelog_duplicate_bullets.py` & `python3 scripts/changelog_released_headings.py` → clean (exit 0).

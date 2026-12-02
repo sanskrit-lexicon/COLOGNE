@@ -5,9 +5,10 @@ _Created: 15-05-2026 · Last updated: 30-11-2026_
 Reviewed: 2026-05-15
 
 > **Status 02-12-2026:** this is the original review, kept as the historical
-> baseline. All nine ratified cleanup slices (#479–#487) have now landed;
-> remaining Phase 1/3 backlog outside those slices (`docs/script_inventory.md`
-> and shared `cologne_tools`) is tracked in
+> baseline. All nine ratified cleanup slices (#479–#487), the script
+> compatibility matrix ([`docs/script_inventory.md`](docs/script_inventory.md)),
+> and the shared [`cologne_tools`](cologne_tools/__init__.py) package (Phase 3)
+> have now landed. See
 > [`.ai_state.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.ai_state.md).
 
 ## Executive Summary

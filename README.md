@@ -38,6 +38,7 @@ improvement backlog lives in
 - [docs/ARCHIVAL_WORKSPACES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/ARCHIVAL_WORKSPACES.md) — full 270-file `archival-issue` inventory (including `eascii/eachanges-degree/` and `enhancements/` snapshots) and duplicated script families
 - [docs/REFERENCE_OWNERSHIP.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/REFERENCE_OWNERSHIP.md) — ownership and status (`canonical` vs. `historical` / `external-inventory`) for reference, AWS inventory, and governance files (cleanup slice 9, #487)
 - [docs/PROTOTYPES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/PROTOTYPES.md) — sunset disposition and safety boundaries for the 19 `promote-or-sunset` prototype files (cleanup slice 7, #485)
+- [docs/script_inventory.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/script_inventory.md) — compatibility matrix (runtime, dependencies, inputs/outputs, status) for all 46 non-archival scripts and `cologne_tools/` modules
 
 ## Usage example — executed, real output
 

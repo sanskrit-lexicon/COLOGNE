@@ -1,0 +1,142 @@
+"""Shared extended-ASCII (non-ASCII) audit and summary TSV helpers."""
+
+import re
+import sys
+import unicodedata
+
+from cologne_tools.entries import iter_entry_lines
+
+DEFAULT_DICTLOS = re.split(
+    r" +",
+    "acc ae ap90 ben   bhs bop bor bur cae "
+    "ccs gra gst ieg inm  krm mci md mw mw72 "
+    "mwe pe pgn pui    pw pwg sch shs skd "
+    "snp stc vcp vei wil  yat lan armh",
+)
+
+
+class EA:
+    """Aggregated per-dictionary counts for one extended-ASCII character."""
+
+    def __init__(self, c):
+        self.c = c
+        self.counts = {}
+
+
+def count_extended_ascii(lines, *, metaline_only=False):
+    """Count non-ASCII characters in entry lines (or metalines only)."""
+    counts = {}
+    for line in iter_entry_lines(
+        lines,
+        include_metaline=True,
+        metaline_only=metaline_only,
+        skip_first_line=True,
+        skip_page_lines=True,
+    ):
+        for ch in line:
+            if ord(ch) > 127:
+                counts[ch] = counts.get(ch, 0) + 1
+    return counts
+
+
+def write_extended_ascii_report(fileout, counts):
+    """Write sorted single-dictionary extended-ASCII character counts."""
+    keys = sorted(counts.keys())
+    with open(fileout, "w", encoding="utf-8") as handle:
+        for key in keys:
+            out = "%s  (\\u%04x) %5d := %s" % (
+                key,
+                ord(key),
+                counts[key],
+                unicodedata.name(key),
+            )
+            handle.write(out + "\n")
+    print(len(keys), "extended ascii counts written to", fileout)
+
+
+def _partition_list(seq, size):
+    for i in range(0, len(seq), size):
+        yield seq[i : i + size]
+
+
+def summarize_dictionaries(eadicts):
+    """Aggregate ``[(dictlo, counts)]`` into ``{char: EA}``."""
+    eacodes = {}
+    for dictlo, eacounts in eadicts:
+        for ch, count in eacounts.items():
+            if ch not in eacodes:
+                eacodes[ch] = EA(ch)
+            eacodes[ch].counts[dictlo] = count
+    return eacodes
+
+
+def filter_by_unicode_prefix(eacodes, prefixes, *, invert=False):
+    """Filter ``{char: EA}`` by ``unicodedata.name(char)`` prefix tuple."""
+    filtered = {}
+    for ch, item in eacodes.items():
+        matched = unicodedata.name(ch).startswith(prefixes)
+        if matched != invert:
+            filtered[ch] = item
+    return filtered
+
+
+def format_summary_tsv_lines(eacodes, chunksize=5):
+    """Format chunked TSV summary lines for ``easummary*.py``."""
+    chars = sorted(eacodes.keys())
+    header = ["char", "hex", "count", "char name"] + ["dict #"] * chunksize
+    outarr = ["\t".join(header)]
+    for ch in chars:
+        eacode = eacodes[ch]
+        c_dictlos = sorted(eacode.counts.keys())
+        ntot = sum(eacode.counts[d] for d in c_dictlos)
+        first_cols = [ch, "\\u%04x" % ord(ch), str(ntot), unicodedata.name(ch)]
+        blank_cols = ["", "", "", ""]
+        for ichunk, chunk in enumerate(_partition_list(c_dictlos, chunksize)):
+            cols = first_cols[:] if ichunk == 0 else blank_cols[:]
+            dict_cols = [
+                f"{chunk[i].ljust(5)} {eacode.counts[chunk[i]]}" if i < len(chunk) else ""
+                for i in range(chunksize)
+            ]
+            outarr.append("\t".join(cols + dict_cols))
+    return len(chars), outarr
+
+
+def write_summary_tsv(fileout, eacodes, chunksize=5):
+    """Write a chunked extended-ASCII summary TSV file."""
+    nrec, outarr = format_summary_tsv_lines(eacodes, chunksize=chunksize)
+    with open(fileout, "w", encoding="utf-8") as handle:
+        for out in outarr:
+            try:
+                handle.write(out + "\n")
+            except OSError:
+                print("write_ea error:out=", out)
+                sys.exit(1)
+    print(nrec, "records written to", fileout)
+
+
+def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=False):
+    """Run the cross-dictionary extended-ASCII summary pipeline."""
+    eadicts = []
+    for dictlo in DEFAULT_DICTLOS:
+        filein = f"{csl_orig}/v02/{dictlo}/{dictlo}.txt"
+        with open(filein, encoding="utf-8") as handle:
+            lines = [line.rstrip("\r\n") for line in handle]
+        eacounts = count_extended_ascii(lines, metaline_only=metaline_only)
+        print(len(eacounts), "extended ascii characters for", dictlo)
+        eadicts.append((dictlo, eacounts))
+
+    agg = summarize_dictionaries(eadicts)
+    if split_scripts:
+        for suffix, prefix in (
+            ("greek", ("GREEK",)),
+            ("arabic", ("ARABIC",)),
+            ("cyrillic", ("CYRILLIC",)),
+        ):
+            write_summary_tsv(
+                f"{fileout}_{suffix}.tsv",
+                filter_by_unicode_prefix(agg, prefix),
+            )
+        rest = filter_by_unicode_prefix(agg, ("GREEK", "ARABIC", "CYRILLIC"), invert=True)
+    else:
+        rest = filter_by_unicode_prefix(agg, ("GREEK", "ARABIC"), invert=True)
+    write_summary_tsv(f"{fileout}.tsv", rest)

@@ -30,8 +30,8 @@ class Change:
     def _fail(n, heading, oldline, newline):
         if heading:
             print(f"{heading} @ line {n}:")
-        print(f"oldline={oldline}".encode("utf-8"))
-        print(f"newline={newline}".encode("utf-8"))
+        print(f"oldline={oldline}")
+        print(f"newline={newline}")
         sys.exit(1)
 
 
@@ -77,8 +77,8 @@ def update(filein, changein, fileout):
         oldtext = oldrec[0]
         if oldtext != change.oldtext:
             print(f"CHANGE ERROR #2: Old mismatch line {change.n} of {changein}")
-            print("oldtext=", oldtext.encode("utf-8"))
-            print("chg old=", change.oldtext.encode("utf-8"))
+            print(f"oldtext={oldtext}")
+            print(f"chg old={change.oldtext}")
             sys.exit(1)
 
         if change.chgcode == "new":

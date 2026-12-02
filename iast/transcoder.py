@@ -54,7 +54,6 @@ def transcoder_fsm(sfrom,to) :
  if (fromto in transcoder_fsmarr) :
   return
  regexCode=None
- regexpairs = [('slp1','deva'),('hkt','tamil')]
  if sfrom.startswith('slp1') and to.startswith('deva'):
   regexCode = 'slp1_deva'
  elif sfrom.startswith('deva') and to.startswith('slp1'):
@@ -286,7 +285,6 @@ def transcoder_processString(line,from1,to) :
    #out = "chk2: n=%s, c='%s', nmatch=%s" %(n,c,nmatch)
    #print(out.encode('utf-8'))
    if (nmatch > nbest) :
-    best = match
     nbest=nmatch
     bestFE=fsmentry
    
@@ -348,26 +346,9 @@ def transcoder_processString_match(line,n,m,fsmentry) :
   
   if (fsmentry['regex'] == 'deva_slp1'):
    for vowel_sign1 in vowel_signs_unicode:
-    vowel_sign1_len = len(vowel_sign1)
-    found=True
-    for j in xrange(0,vowel_sign1_len):
-     k = n1 + j
-     if k >= m:
-      found=False
-      continue
-     if vowel_sign1[j] != line[k]:
-      found = False
-      continue
-     if found:
-      # the consonant is followed by $vowel_sign.
-      # return empty string to indicate rule failure.
-      # This program logic cannot distinguish between 
-      # a mismatch, and an empty string.
-      # In particular, we don't handle virama properly otherwise,
-      # so we do this special test to correct the problem
-      #    if ($j == 0) {return $match;}  # case of virama
-      return "" # case of a vowel sign
-     # the consonant is not followed by either virama or a vowel sign. 
+    if line.startswith(vowel_sign1, n1):
+     # Consonant is followed by a vowel sign; fail this look-ahead rule.
+     return ""
    return match  # fell through for vowel_sign1
   return ""
 def transcoder_processElements(line,from1,to,tagname):

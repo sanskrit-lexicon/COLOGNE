@@ -30,7 +30,7 @@ def count_extended_ascii(lines, *, metaline_only=False):
         lines,
         include_metaline=True,
         metaline_only=metaline_only,
-        skip_first_line=True,
+        skip_first_line=False,
         skip_page_lines=True,
     ):
         for ch in line:

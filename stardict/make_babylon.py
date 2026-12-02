@@ -65,6 +65,7 @@ if __name__=="__main__":
 	tree = etree.parse(inputfile)
 	hw = tree.xpath("/"+dictId+"/H1/h/key1")
 	entry =  tree.xpath("/"+dictId+"/H1/body")
+	os.makedirs('output', exist_ok=True)
 	outputfile = codecs.open('output/'+dictId+'.babylon','w','utf-8')
 	counter = 0
 	for x in range(len(hw)):

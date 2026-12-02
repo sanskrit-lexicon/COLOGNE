@@ -55,6 +55,14 @@ def test_missing_table_fails_before_writing_partial_output(tmp_path):
     assert not (sandbox / "output" / "md.babylon").exists()
 
 
+def test_make_babylon_creates_missing_output_dir(tmp_path):
+    sandbox = _make_sandbox(tmp_path, with_table=True)
+    shutil.rmtree(sandbox / "output")
+    result = _run_export(sandbox)
+    assert result.returncode == 0, result.stderr
+    assert (sandbox / "output" / "md.babylon").is_file()
+
+
 def test_unneeded_legacy_scripts_are_explicitly_marked_retired():
     for relative in RETIRED:
         assert "RETIRED (cleanup slice #484" in (ROOT / relative).read_text(encoding="utf-8")

@@ -24,6 +24,7 @@ HARDENED_SCRIPTS = [
     "xmltag/redo_one.sh",
     "xmltag/redo_all.sh",
     "xmltag/catall.sh",
+    "stardict/redo.sh",
 ]
 
 

@@ -47,7 +47,7 @@ Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`
 | [`eascii/catall.sh`](../eascii/catall.sh) | POSIX `sh` | `eascii/eadata/*.txt` | None (36 codes) | Combined report to stdout | `active-ops` |
 | [`xmltag/redo_one.sh`](../xmltag/redo_one.sh) | POSIX `sh` | `python3`, `CSL_ORIG` | `<dictcode>` | `xmltag/xmltag_<dict>.txt` | `active-ops` |
 | [`xmltag/redo_all.sh`](../xmltag/redo_all.sh) | POSIX `sh` | `redo_one.sh`, `CSL_ORIG` | None (44 codes) | `xmltag/xmltag_*.txt` | `active-ops` |
-| [`xmltag/catall.sh`](../xmltag/catall.sh) | POSIX `sh` | `xmltag/xmltag_*.txt` | None (36 codes) | Combined report to stdout | `active-ops` |
+| [`xmltag/catall.sh`](../xmltag/catall.sh) | POSIX `sh` | `xmltag/xmltag_*.txt` | None (44 codes) | Combined report to stdout | `active-ops` |
 | [`enhancements/code/dictionary_init.sh`](../enhancements/code/dictionary_init.sh) | POSIX `sh` | `curl`, `unzip`, `OUT_DIR` | `<dictcode>` | Unzipped dictionary zip in `OUT_DIR` | `active-ops` |
 | [`iast/install_local.sh`](../iast/install_local.sh) | POSIX `sh` | `cp`, `COLOGNE_ROOT` | None | Copies `iast/*.xml` to `csl-pywork` | `active-ops` |
 | [`localinstall/mac/download1.sh`](../localinstall/mac/download1.sh) | POSIX `sh` | `curl`, `unzip` | `<url> <zipname>` | Downloaded + verified zip | `active-ops` |
@@ -55,7 +55,7 @@ Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`
 | [`localinstall/mac/download2_all.sh`](../localinstall/mac/download2_all.sh) | POSIX `sh` | `download2.sh` | None | Batch download across dicts | `active-ops` |
 | [`localinstall/mac1/download2.sh`](../localinstall/mac1/download2.sh) | POSIX `sh` | `curl`, `unzip` | `<dictcode>` | Verified dictionary files (alt mirror) | `active-ops` |
 | [`localinstall/mac1/download2_all.sh`](../localinstall/mac1/download2_all.sh) | POSIX `sh` | `download2.sh` | None | Batch download (alt mirror) | `active-ops` |
-| [`stardict/redo.sh`](../stardict/redo.sh) | `bash` | `python3`, `Cologne_localcopy` | None (36 codes) | `output/*.babylon` (uses bash array) | `active-ops` |
+| [`stardict/redo.sh`](../stardict/redo.sh) | POSIX `sh` | `python3`, `Cologne_localcopy` | Optional `[dicts_dir]` (36 codes) | `output/*.babylon` | `active-ops` |
 | [`tools/propose_cleanup_taxonomy.py`](../tools/propose_cleanup_taxonomy.py) | Python 3.9+ | stdlib | Repo tree | `docs/cleanup/*` taxonomy proposals | `active-ops` |
 | [`scripts/changelog_duplicate_bullets.py`](../scripts/changelog_duplicate_bullets.py) | Python 3.9+ | stdlib, `git` (`--staged`/`--ref`) | `CHANGELOG.md` | CI duplicate-bullet check | `repo-governance` |
 | [`scripts/changelog_released_headings.py`](../scripts/changelog_released_headings.py) | Python 3.9+ | stdlib, `git` | `CHANGELOG.md` | CI append-only release-heading check | `repo-governance` |

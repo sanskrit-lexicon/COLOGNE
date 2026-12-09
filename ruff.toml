@@ -1,10 +1,9 @@
 # ruff.toml — Sanskrit Lexicon dictionary linting config.
-# Excluded dirs contain Python 2 legacy scripts (pre-2020 research artifacts).
+# Excluded files are retired Python 2 legacy artifacts (cleanup slices #484/#485).
 
 exclude = [
-    "enhancements/",
-    "iast/",
-    "stardict/",
+    "enhancements/code/updateByLine_python2.py",
+    "enhancements/issue10/",
 ]
 
 target-version = "py311"

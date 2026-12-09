@@ -41,8 +41,8 @@ def generate_items(lines):
    items=[line]
   else:
    items.append(line)
- # last time
- return items
+ if items:
+  yield items
 
 def init_items(lines):
  # assume a line followed by comments

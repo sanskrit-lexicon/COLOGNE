@@ -40,7 +40,6 @@ def parsexml(filein):
 
 def write_recs(fileout,recs0):
  outarr = []
- nprob = 0
  recs = sorted(recs0,key = lambda rec: rec.iast.lower())
  for rec in recs:
   slp1 = rec.slp1
@@ -59,7 +58,6 @@ def write_recs(fileout,recs0):
   out = '%s\t%s' %(outa,outb)
   outarr.append(out)
 
- print(nprob,'possible problems found -- see CHK in',fileout)
  with codecs.open(fileout,"w",'utf-8') as f:
   for out in outarr:
    f.write(out+'\n')
@@ -79,6 +77,7 @@ def check1_invert(recs):
    # 
    print('<e> <s>SKT</s> <in>%s</in> <out>%s</out></e>' %(rec.iastfile,rec.slp1))
  print('check1_invert.', nprob,'slp1 iast inversion problems')
+ return nprob
 
 def file_to_slp_dict(filein,islp):
  d = {}

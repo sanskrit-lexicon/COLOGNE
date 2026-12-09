@@ -87,12 +87,22 @@ def pc_to_scan(dictcode, pc):
     return formd
 
 
+def _safe_md_stem(key1deva):
+    """Sanitize a Devanagari headword for use as a single filename stem."""
+    stem = key1deva.replace("/", "_").replace("\\", "_")
+    if stem in ("", ".", ".."):
+        return "_"
+    return stem
+
+
 def create_md(parsedData, dictcode):
     """Generate markdown files for given dictionary."""
+    out_dir = os.path.join('MD', dictcode)
+    os.makedirs(out_dir, exist_ok=True)
     for key1deva, value in parsedData.items():
         print(key1deva)
         # MD/snp/अक्ष.md
-        mdfile = os.path.join('MD', dictcode, key1deva + '.md')
+        mdfile = os.path.join(out_dir, _safe_md_stem(key1deva) + '.md')
         fout = codecs.open(mdfile, 'w', 'utf-8')
         fout.write('---\n')
         # title: अक्ष

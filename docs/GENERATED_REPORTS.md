@@ -41,7 +41,7 @@ sh redo_one.sh mw
 # All 44 dictionary codes -> xmltag_*.txt
 sh redo_all.sh
 
-# Aggregate report -> all_xmltags.txt (see note below: covers 36 codes, not 44)
+# Aggregate report -> all_xmltags.txt (covers all 44 codes)
 sh catall.sh > all_xmltags.txt
 
 # <chg>...</chg> tag extraction examples
@@ -55,7 +55,7 @@ Standalone single-file invocation from the repo root (for any local `csl-orig` p
 python xmltag/xmltag.py path/to/mw.txt xmltag/xmltag_mw.txt
 ```
 
-Known discrepancy: `xmltag/redo_all.sh` lists 44 dictionary codes, whereas `xmltag/catall.sh` lists 36 (omitting `ap`, `pd`, `pwkvn`, `lrv`, `abch`, `acph`, `acsj`, `fri`).
+Note: `xmltag/catall.sh` and `xmltag/redo_all.sh` both cover the same 44 dictionary codes (`ap`, `pd`, `pwkvn`, `lrv`, `abch`, `acph`, `acsj`, and `fri` were added to `catall.sh` on 02-12-2026).
 
 ---
 

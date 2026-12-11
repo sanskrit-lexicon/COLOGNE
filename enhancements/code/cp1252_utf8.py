@@ -1,12 +1,22 @@
-import sys,re,codecs
-sys.stdout.reconfigure(encoding='utf-8') 
+"""cp1252_utf8.py
+Convert a CP1252-encoded text file to UTF-8.
+Usage:
+ python3 cp1252_utf8.py <filein> <fileout>
+"""
+import argparse,codecs,sys
 
-if __name__=="__main__":
- filein = sys.argv[1] #  xxx.txt (path to digitization of xxx)
- fileout = sys.argv[2] # extended ascii
- 
- with codecs.open(filein,"r","cp1252") as f:
-  with codecs.open(fileout,"w","utf-8") as fout:
+
+def main(argv=None):
+ parser = argparse.ArgumentParser(
+  description=__doc__,
+  formatter_class=argparse.RawDescriptionHelpFormatter,
+ )
+ parser.add_argument("filein", help="input CP1252 text file")
+ parser.add_argument("fileout", help="output UTF-8 text file")
+ args = parser.parse_args(argv)
+ sys.stdout.reconfigure(encoding='utf-8')
+ with codecs.open(args.filein,"r","cp1252") as f:
+  with codecs.open(args.fileout,"w","utf-8") as fout:
    for x in f:
     x = x.rstrip('\r\n')
     out = x+'\n'
@@ -14,6 +24,10 @@ if __name__=="__main__":
      fout.write(out)
     except:
      print('problem:',x)
+
+
+if __name__=="__main__":
+ main()
 """
 problem: Ā  (\u0100)  1279 := LATIN CAPITAL LETTER A WITH MACRON
 problem: ā  (\u0101) 16422 := LATIN SMALL LETTER A WITH MACRON

@@ -8,6 +8,7 @@ _ROOT = str(Path(__file__).resolve().parents[1])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
+from cologne_tools.cli import make_parser  # noqa: E402
 from cologne_tools.unicode_audit import (  # noqa: E402
     DEFAULT_DICTLOS as dictlos,
     EA,
@@ -47,7 +48,18 @@ __all__ = [
     "write_ea",
 ]
 
-if __name__ == "__main__":
+
+def main(argv=None):
+    parser = make_parser(__doc__)
+    parser.add_argument("csl_orig_dir", help="directory containing the csl-orig dictionaries")
+    parser.add_argument("out_prefix", help="output prefix for the TSV summaries")
+    args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     print(len(dictlos), "dictionary codes")
-    run_summary_cli(sys.argv[1], sys.argv[2], metaline_only=True, split_scripts=False)
+    run_summary_cli(
+        args.csl_orig_dir, args.out_prefix, metaline_only=True, split_scripts=False
+    )
+
+
+if __name__ == "__main__":
+    main()

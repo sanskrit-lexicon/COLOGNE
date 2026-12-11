@@ -1,4 +1,4 @@
-_Created: 18-07-2026 · Last updated: 30-11-2026_
+_Created: 18-07-2026 · Last updated: 11-12-2026_
 
 # Changelog
 
@@ -8,6 +8,10 @@ version tags to date; entries accumulate under Unreleased until the maintainers
 choose to cut a first release.
 
 ## [Unreleased]
+
+### Changed
+
+- **Argparse CLIs for the active tools** ([`ARCHITECTURE_REVIEW.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md) Phase 4): every active Python entry point now uses `argparse` with `-h`/`--help` and readable usage errors (exit code 2) instead of bare `sys.argv` indexing: the six `cologne_tools` thin wrappers (`updateByLine.py`, `eascii/ea.py`, `eascii/easummary.py`, `eascii/easummary_meta.py`, `xmltag/xmltag.py`, `xmltag/chgtag.py`) plus `xmlvalidate.py`, `scanparse.py`, `unicode_dump.py`, `cp1252_utf8.py`, `utf8_cp1252.py`, `iast/slp1_iast.py`, `makemd/make_md.py` and `stardict/make_babylon.py`. Positional arguments are unchanged, so the `eascii/`, `xmltag/` and `stardict/` shell workflows keep working. Added the shared [`cologne_tools/cli.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/cli.py) helper and [`tests/test_cli_ergonomics.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_cli_ergonomics.py) (28 cases pinning `-h` and missing-argument behaviour).
 
 ### Fixed
 

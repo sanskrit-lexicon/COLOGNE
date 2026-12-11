@@ -10,7 +10,8 @@ transcoder must be present beside ``iast/transcoder.py`` (e.g. slp1_deva.xml);
 the script checks for them before writing any output and fails with a clear
 message instead of producing a partially converted .babylon file.
 """
-import re,codecs,sys,os
+import argparse
+import re,codecs,os
 from lxml import etree
 import transcoder
 import datetime
@@ -52,8 +53,15 @@ def require_tables(dictId):
 		)
 
 if __name__=="__main__":
-	pathToDicts = sys.argv[1]
-	dictId = sys.argv[2]
+	parser = argparse.ArgumentParser(
+		description=__doc__,
+		formatter_class=argparse.RawDescriptionHelpFormatter,
+	)
+	parser.add_argument("pathToDicts", help="path to the dictionary directory")
+	parser.add_argument("dictId", help="dictionary code, e.g. md")
+	args = parser.parse_args()
+	pathToDicts = args.pathToDicts
+	dictId = args.dictId
 	#dictList = ['acc','ae','ap','ap90','ben','bhs','bop','bor','bur','cae','ccs','gra','gst','ieg','inm','krm','mci','md','mw','mw72','mwe','pd','pe','pgn','pui','pw','pwg','sch','shs','skd','snp','stc','vcp','vei','wil','yat']
 
 	meaningseparator = {'acc':('([ .])--',r'\g<1>BREAK --'), 'md':(';','BREAK'), 'ap90':('<b>[-]{2}([0-9]+)</b>',r'BREAK<b>\g<1></b>'), 'ben':(' <b>','BREAK <b>'), 'bhs':('([(]<b>[0-9]+</b>[)])',r'BREAK\g<1>'), 'bor':(' <br>',' BREAK'), 'bur':(';;','BREAK')}

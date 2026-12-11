@@ -4,8 +4,10 @@
    Usage:
    python3 xmlvalidate.py <xmlfilename> <dtdfilename>
 """
+import argparse
+
 from lxml import etree
-import sys
+
 
 def validate(xmlfile,dtdfile):
  dtd = etree.DTD(dtdfile)
@@ -19,10 +21,17 @@ def validate(xmlfile,dtdfile):
   print("Problem validating")
   print(errmsg)
 
+
+def main(argv=None):
+ parser = argparse.ArgumentParser(
+  description=__doc__,
+  formatter_class=argparse.RawDescriptionHelpFormatter,
+ )
+ parser.add_argument("xmlfile", help="XML file to validate")
+ parser.add_argument("dtdfile", help="external DTD file")
+ args = parser.parse_args(argv)
+ validate(args.xmlfile, args.dtdfile)
+
+
 if __name__ == "__main__":
- if len(sys.argv) != 3:
-  print("Usage: python3 xmlvalidate.py <xmlfilename> <dtdfilename>")
-  exit(1)
- xmlfile = sys.argv[1]
- dtdfile = sys.argv[2]
- validate(xmlfile,dtdfile)
+ main()

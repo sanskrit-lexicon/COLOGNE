@@ -32,11 +32,19 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from cologne_tools.changes import Change, init_changein, update  # noqa: E402
+from cologne_tools.cli import make_parser  # noqa: E402
 
 __all__ = ["Change", "init_changein", "update"]
 
+
+def main(argv=None):
+    parser = make_parser(__doc__)
+    parser.add_argument("filein", help="input text file")
+    parser.add_argument("changein", help="change transactions file")
+    parser.add_argument("fileout", help="output text file")
+    args = parser.parse_args(argv)
+    update(args.filein, args.changein, args.fileout)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("Usage: python3 updateByLine.py <filein> <changein> <fileout>")
-        sys.exit(1)
-    update(sys.argv[1], sys.argv[2], sys.argv[3])
+    main()

@@ -6,7 +6,7 @@
 
 """
 from __future__ import print_function
-import sys, re,codecs
+import argparse,re,codecs
 
 def read_lines(filein):
  with codecs.open(filein,encoding='utf-8',mode='r') as f:
@@ -48,10 +48,19 @@ u = arbitrary unicode
  return outarr
 
 
-if __name__=="__main__":
- filein = sys.argv[1]
- fileout = sys.argv[2]
- lines = read_lines(filein)
+def main(argv=None):
+ parser = argparse.ArgumentParser(
+  description=__doc__,
+  formatter_class=argparse.RawDescriptionHelpFormatter,
+ )
+ parser.add_argument("filein", help="input text file")
+ parser.add_argument("fileout", help="output codepoint report")
+ args = parser.parse_args(argv)
+ lines = read_lines(args.filein)
  text = '\n'.join(lines)
  outarr = unicode_to_hex(text)
- write_lines(fileout,outarr)
+ write_lines(args.fileout,outarr)
+
+
+if __name__=="__main__":
+ main()

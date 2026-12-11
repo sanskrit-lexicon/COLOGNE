@@ -1,6 +1,6 @@
 # COLOGNE cross-cutting tooling — operator manual
 
-_Created: 11-07-2026 · Last updated: 30-11-2026_
+_Created: 11-07-2026 · Last updated: 11-12-2026_
 
 This is the operator manual for the [COLOGNE](https://github.com/sanskrit-lexicon/COLOGNE)
 build-meta repository of the Cologne Digital Sanskrit Lexicon (CDSL) project. The test
@@ -608,7 +608,7 @@ The row-level source of truth for these calls is
 | `DeprecationWarning: codecs.open() is deprecated` spam on every run | Python 3.13+ deprecates `codecs.open`, which the older scripts (`updateByLine.py`, `ea.py`, `xmltag.py`, `chgtag.py`) still use | Cosmetic — output is unaffected (verified 18-07-2026 on Python 3.14.4). Silence with `python -W ignore::DeprecationWarning` if it obscures real output |
 | `redo_one.sh` / `redo_all.sh` can't find the input file | The `../../../cologne/csl-orig/...` sibling layout isn't in place | Recreate the umbrella layout (clone csl-orig under a shared `cologne/` parent) or edit the path; `eachanges-degree/` needs one *extra* `../` |
 | `make_babylon.py` dies with `IOError` on first write | `stardict/output/` does not exist in the repo | `mkdir output` first |
-| `make_md.py` raises `IndexError` immediately | No dictcode argument (bare `sys.argv[1]`) | `python3 make_md.py <dictcode>` |
+| `make_md.py` exits 2 with `error: the following arguments are required: dictcode` | No dictcode argument (argparse since 11-12-2026) | `python3 make_md.py <dictcode>` |
 | `make_md.py` `FileNotFoundError` on the XML | Not run from inside `makemd/`, or no sibling `<dictcode>/pywork/` tree | `cd makemd` first; needs a full CDSL checkout |
 | `updateByLine.py` stops mid-run with a mismatch | A change-file `old` line doesn't match the current digitization — the source moved since the change-file was written | Regenerate the change-file against the current source; never force it |
 | `download1.sh` 404s for `lrv` | `year=2020` hardcoded; LRV's display tree is 2022 | Use `download2.sh` (handles the exception) |
@@ -673,7 +673,7 @@ fixing several is gated on the taxonomy `human_decision` pass):
 - ~~Four scripts fail Python-3 parsing.~~ **Slice #484 (30-11-2026):** `make_babylon.py` ported to Python 3; the other three (`issue10/levenshtein.py`, `issue10/suggest.py`, `updateByLine_python2.py`) are explicitly RETIRED archival snapshots with no port planned.
 - ~~No dependency manifest~~ — `pyproject.toml` added 30-11-2026 (slice #482); `flask*` needed only by the issue445 prototype.
 - `dictionary_init.sh` downloads over plain HTTP without verification (P2).
-- Thin CLIs: bare `sys.argv` indexing in `make_md.py`, `updateByLine.py` (P3).
+- ~~Thin CLIs: bare `sys.argv` indexing in `make_md.py`, `updateByLine.py` (P3).~~ **Fixed 11-12-2026:** the active tools now use `argparse` (`-h`/`--help`, exit code 2 on usage errors); positional arguments are unchanged for the shell workflows.
 - `xmltag/xmltag.py` carries dead code (unreachable `print`, unused `chkgreek`);
   `redo_all.sh` vs `catall.sh` list mismatch (documented in the walkthrough above).
 

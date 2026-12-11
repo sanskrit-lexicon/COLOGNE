@@ -3,7 +3,7 @@
   Print information regarding slp1-iast transcoding.
 """
 from __future__ import print_function
-import sys,codecs,re,os
+import argparse,codecs,re,os
 
 XML_DIR = os.path.dirname(os.path.abspath(__file__))
 #sys.path.append('../')
@@ -150,14 +150,23 @@ def check3():
   print('WARNING: iast key difference in %s and %s' %(file1,file2))
 
 #-----------------------------------------------------
-if __name__=="__main__":
- filein = sys.argv[1]  # slp1_roman.xml
- fileout = sys.argv[2]
+def main(argv=None):
+ parser = argparse.ArgumentParser(
+  description=__doc__,
+  formatter_class=argparse.RawDescriptionHelpFormatter,
+ )
+ parser.add_argument("filein", help="slp1_roman.xml")
+ parser.add_argument("fileout", help="output slp1-iast report")
+ args = parser.parse_args(argv)
  tranin = 'slp1'
  tranout = 'roman'
- recs = parsexml(filein)
+ recs = parsexml(args.filein)
  print(len(recs))
- write_recs(fileout,recs)
+ write_recs(args.fileout,recs)
  check1_invert(recs)
  check2()
  check3()
+
+
+if __name__=="__main__":
+ main()

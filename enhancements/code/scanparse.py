@@ -1,4 +1,9 @@
-import sys,re,codecs
+"""scanparse.py
+Split digitization records into 'scan' and 'other' groups.
+Usage:
+ python3 scanparse.py <filein> <scanout> <otherout>
+"""
+import argparse,re,codecs
 
 class Item(object):
  def __init__(self,lines):
@@ -66,13 +71,22 @@ def write_items_other(items,fileout):
     f.write(line+'\n')
  print(len(a),"records written to",fileout)
 
-if __name__ == "__main__":
- filein = sys.argv[1]
- fileout = sys.argv[2]
- fileout1 = sys.argv[3]
- with codecs.open(filein,"r","utf-8") as f:
+def main(argv=None):
+ parser = argparse.ArgumentParser(
+  description=__doc__,
+  formatter_class=argparse.RawDescriptionHelpFormatter,
+ )
+ parser.add_argument("filein", help="input digitization text file")
+ parser.add_argument("scanout", help="output file for 'scan' records")
+ parser.add_argument("otherout", help="output file for 'other' records")
+ args = parser.parse_args(argv)
+ with codecs.open(args.filein,"r","utf-8") as f:
   lines = [x.rstrip('\r\n') for x in f]
  items = init_items(lines)
- write_items_scan(items,fileout)
- write_items_other(items,fileout1)
+ write_items_scan(items,args.scanout)
+ write_items_other(items,args.otherout)
+
+
+if __name__ == "__main__":
+ main()
 

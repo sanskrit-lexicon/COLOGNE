@@ -8,6 +8,7 @@ _ROOT = str(Path(__file__).resolve().parents[1])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
+from cologne_tools.cli import make_parser  # noqa: E402
 from cologne_tools.unicode_audit import (  # noqa: E402
     count_extended_ascii,
     write_extended_ascii_report,
@@ -24,10 +25,16 @@ def write_ea(fileout, eadict):
     write_extended_ascii_report(fileout, eadict)
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    parser = make_parser(__doc__)
+    parser.add_argument("filein", help="input dictionary text file")
+    parser.add_argument("fileout", help="output extended-ASCII report")
+    args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    filein = sys.argv[1]
-    fileout = sys.argv[2]
-    with open(filein, encoding="utf-8") as handle:
+    with open(args.filein, encoding="utf-8") as handle:
         lines = [line.rstrip("\r\n") for line in handle]
-    write_ea(fileout, check_ea(lines))
+    write_ea(args.fileout, check_ea(lines))
+
+
+if __name__ == "__main__":
+    main()

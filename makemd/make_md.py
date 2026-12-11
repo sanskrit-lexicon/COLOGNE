@@ -6,7 +6,7 @@
 
     To create the MD files from given XML file for given dictcode.
 """
-import sys
+import argparse
 import os
 import codecs
 import xml.etree.ElementTree as ET
@@ -127,8 +127,14 @@ def create_md(parsedData, dictcode):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("dictcode", help="Cologne dictionary code, e.g. snp")
+    args = parser.parse_args()
     # snp / SNP
-    dictcode = sys.argv[1]
+    dictcode = args.dictcode
     # snp
     dictcode = dictcode.lower()
     # Relative path of the cologne XML file to parse.

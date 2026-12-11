@@ -15,7 +15,9 @@ def gather_open_tags(filein):
     with open(filein, encoding="utf-8") as handle:
         for line in iter_entry_lines(handle):
             for match in _TAG_RX.finditer(line):
-                tag = re.sub(r" .*$", "", match.group(1))
+                # Strip attributes and the self-closing slash: <pb/> -> pb,
+                # <div n="1"/> -> div. Closing tags are skipped below.
+                tag = re.sub(r" .*$", "", match.group(1)).rstrip("/")
                 if tag.startswith("/"):
                     continue
                 counts[tag] = counts.get(tag, 0) + 1

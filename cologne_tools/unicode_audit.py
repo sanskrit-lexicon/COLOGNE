@@ -48,7 +48,7 @@ def write_extended_ascii_report(fileout, counts):
                 key,
                 ord(key),
                 counts[key],
-                unicodedata.name(key),
+                unicodedata.name(key, "NO NAME"),
             )
             handle.write(out + "\n")
     print(len(keys), "extended ascii counts written to", fileout)
@@ -74,7 +74,7 @@ def filter_by_unicode_prefix(eacodes, prefixes, *, invert=False):
     """Filter ``{char: EA}`` by ``unicodedata.name(char)`` prefix tuple."""
     filtered = {}
     for ch, item in eacodes.items():
-        matched = unicodedata.name(ch).startswith(prefixes)
+        matched = unicodedata.name(ch, "NO NAME").startswith(prefixes)
         if matched != invert:
             filtered[ch] = item
     return filtered
@@ -89,7 +89,7 @@ def format_summary_tsv_lines(eacodes, chunksize=5):
         eacode = eacodes[ch]
         c_dictlos = sorted(eacode.counts.keys())
         ntot = sum(eacode.counts[d] for d in c_dictlos)
-        first_cols = [ch, "\\u%04x" % ord(ch), str(ntot), unicodedata.name(ch)]
+        first_cols = [ch, "\\u%04x" % ord(ch), str(ntot), unicodedata.name(ch, "NO NAME")]
         blank_cols = ["", "", "", ""]
         for ichunk, chunk in enumerate(_partition_list(c_dictlos, chunksize)):
             cols = first_cols[:] if ichunk == 0 else blank_cols[:]

@@ -81,12 +81,15 @@ def update(filein, changein, fileout):
             print(f"chg old={change.oldtext}")
             sys.exit(1)
 
+        # Several transactions may target the same input line (e.g. ins then
+        # new). Mutate the original line in place so earlier insertions on that
+        # line survive; the legacy engine popped the last record instead.
         if change.chgcode == "new":
-            recs[lnum - 1] = [change.newtext]
+            oldrec[0] = change.newtext
         elif change.chgcode == "ins":
             oldrec.append(change.newtext)
         elif change.chgcode == "del":
-            recs[lnum - 1] = []
+            del oldrec[0]
 
         counter[change.chgcode] = counter.get(change.chgcode, 0) + 1
 

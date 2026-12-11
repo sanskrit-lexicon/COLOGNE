@@ -1,7 +1,7 @@
 name: CI
 
 # Sanskrit Lexicon dictionary repo — baseline CI.
-# Pilot-tested on PWG. Lessons applied: Python 2 dirs excluded via ruff.toml,
+# Pilot-tested on PWG. Lessons applied: Python 2 legacy files excluded via ruff.toml,
 # change-file validator qualifies files before checking format, UTF-8 check
 # scoped to correction files only.
 

@@ -3,7 +3,8 @@
 
 exclude = [
     "enhancements/code/updateByLine_python2.py",
-    "enhancements/issue10/",
+    "enhancements/issue10/levenshtein.py",
+    "enhancements/issue10/suggest.py",
 ]
 
 target-version = "py311"

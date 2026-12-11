@@ -15,6 +15,7 @@ choose to cut a first release.
 
 ### Fixed
 
+- **Bug-hunt pass-2 correctness tail** (11-12-2026, [report](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/BUGHUNT-FINDINGS-COLOGNE-02.12.2026.md)): `cologne_tools/changes.py` now mutates the original line record, so an `ins` is not silently dropped when a later `new`/`del` targets the same input line; `cologne_tools/xml_tags.py` strips the self-closing slash (`<pb/>` counts as `pb`, not `pb/`); `cologne_tools/unicode_audit.py` falls back to `NO NAME` instead of raising on unnamed codepoints (C1 controls, private-use) in `write_extended_ascii_report`, `filter_by_unicode_prefix` and `format_summary_tsv_lines`; `enhancements/code/xmlvalidate.py` exits `1` when DTD validation fails (was `0`, so `&&`/`set -e` callers treated invalid XML as a pass). Five regression tests added to `tests/test_bug_hunt_fixes.py`.
 - **Bug-hunt MEDIUM & LOW follow-ups** (02-12-2026, [report](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/BUGHUNT-FINDINGS-COLOGNE-02.12.2026.md)):
   - `makemd/make_md.py`: sanitized `/` and `\\` in headword stems (and ensured `MD/<dictcode>/` exists) so accented headwords such as `aर/` do not abort mid-export.
   - `enhancements/code/scanparse.py`: yielded the trailing item group instead of dropping it with `return items`.

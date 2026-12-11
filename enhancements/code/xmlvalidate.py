@@ -5,6 +5,7 @@
    python3 xmlvalidate.py <xmlfilename> <dtdfilename>
 """
 import argparse
+import sys
 
 from lxml import etree
 
@@ -16,10 +17,12 @@ def validate(xmlfile,dtdfile):
  status = dtd.validate(root)  # status is a Boolean
  if status:
   print("ok")
- else:
-  errmsg=dtd.error_log.filter_from_errors()[0]
-  print("Problem validating")
-  print(errmsg)
+  return True
+ errors = dtd.error_log.filter_from_errors()
+ errmsg = errors[0] if errors else "DTD validation failed"
+ print("Problem validating")
+ print(errmsg)
+ return False
 
 
 def main(argv=None):
@@ -30,8 +33,8 @@ def main(argv=None):
  parser.add_argument("xmlfile", help="XML file to validate")
  parser.add_argument("dtdfile", help="external DTD file")
  args = parser.parse_args(argv)
- validate(args.xmlfile, args.dtdfile)
+ return 0 if validate(args.xmlfile, args.dtdfile) else 1
 
 
 if __name__ == "__main__":
- main()
+ sys.exit(main())

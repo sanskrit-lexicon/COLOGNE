@@ -3,6 +3,8 @@
 import sys
 import types
 
+import pytest
+
 from conftest import ROOT, load_script
 
 from cologne_tools.unicode_audit import count_extended_ascii
@@ -65,3 +67,86 @@ def test_xmltag_catall_matches_redo_all_codes():
     for code in ("ap", "pd", "pwkvn", "lrv", "abch", "acph", "acsj", "fri"):
         assert code in redo
         assert code in cat
+
+
+def test_update_keeps_inserted_line_when_new_follows_on_same_line(tmp_path):
+    """L-8: a later ``new`` on the same input line must not drop an ``ins``."""
+    from cologne_tools.changes import update
+
+    src = tmp_path / "in.txt"
+    src.write_text("alpha\nbeta\n", encoding="utf-8")
+    chg = tmp_path / "chg.txt"
+    chg.write_text(
+        "1 old alpha\n1 ins inserted\n1 old alpha\n1 new replaced\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.txt"
+    update(str(src), str(chg), str(out))
+    assert out.read_text(encoding="utf-8").splitlines() == [
+        "replaced",
+        "inserted",
+        "beta",
+    ]
+
+
+def test_update_keeps_inserted_line_when_del_follows_on_same_line(tmp_path):
+    """L-8: a later ``del`` on the same input line must not drop an ``ins``."""
+    from cologne_tools.changes import update
+
+    src = tmp_path / "in.txt"
+    src.write_text("alpha\nbeta\n", encoding="utf-8")
+    chg = tmp_path / "chg.txt"
+    chg.write_text(
+        "1 old alpha\n1 ins inserted\n1 old alpha\n1 del \n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.txt"
+    update(str(src), str(chg), str(out))
+    assert out.read_text(encoding="utf-8").splitlines() == ["inserted", "beta"]
+
+
+def test_gather_open_tags_strips_self_closing_slash(tmp_path):
+    """L-9: <pb/> counts as ``pb``, not ``pb/``."""
+    from cologne_tools.xml_tags import gather_open_tags
+
+    sample = tmp_path / "dict.txt"
+    sample.write_text('<L>1\n<pb/>\n<div n="1"/>\n<LEND>\n', encoding="utf-8")
+    assert gather_open_tags(str(sample)) == {"pb": 1, "div": 1}
+
+
+def test_unicode_audit_handles_unnamed_codepoints(tmp_path):
+    """MEDIUM-6: C1 controls and private-use characters must not crash."""
+    from cologne_tools.unicode_audit import (
+        filter_by_unicode_prefix,
+        format_summary_tsv_lines,
+        summarize_dictionaries,
+        write_extended_ascii_report,
+    )
+
+    counts = {"\x80": 1, "\ue000": 2}
+    out = tmp_path / "ea.txt"
+    write_extended_ascii_report(str(out), counts)
+    assert "NO NAME" in out.read_text(encoding="utf-8")
+
+    eacodes = summarize_dictionaries([("md", counts)])
+    assert filter_by_unicode_prefix(eacodes, ("GREEK",)) == {}
+    assert set(filter_by_unicode_prefix(eacodes, ("GREEK",), invert=True)) == set(counts)
+    nchars, lines = format_summary_tsv_lines(eacodes)
+    assert nchars == 2
+    assert all("NO NAME" in line for line in lines[1:])
+
+
+def test_xmlvalidate_exit_code_reflects_dtd_result(tmp_path):
+    """MEDIUM-7: invalid XML must not exit 0."""
+    pytest.importorskip("lxml")
+    xmlvalidate = load_script("enhancements/code/xmlvalidate.py", "xmlvalidate_test")
+
+    dtd = tmp_path / "t.dtd"
+    dtd.write_text("<!ELEMENT root (a)>\n<!ELEMENT a EMPTY>\n", encoding="utf-8")
+    good = tmp_path / "good.xml"
+    good.write_text("<root><a/></root>", encoding="utf-8")
+    bad = tmp_path / "bad.xml"
+    bad.write_text("<root><b/></root>", encoding="utf-8")
+
+    assert xmlvalidate.main([str(good), str(dtd)]) == 0
+    assert xmlvalidate.main([str(bad), str(dtd)]) == 1

@@ -238,8 +238,10 @@ This is the shared core of the Cologne correction machinery.
 - [dictionary_init.sh](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/dictionary_init.sh) —
   `sh dictionary_init.sh mw` — downloads a per-dictionary working environment
   (orig / pywork / web) from the project's AWS blobs into a `cologne/` dir under the
-  server path. ⚠️ Downloads over plain HTTP without checksums or `curl -fSL`
-  fail-fast — a known hardening item; verify what you fetched before trusting it.
+  server path. Since 2019 upstream cleanup the URLs are HTTPS and the downloads run
+  `curl -fSL` with `unzip -tq` verification before unpacking (see the
+  [known-defects list](#known-defects-tracked-and-deliberate-not-yet-fixed) below) —
+  no checksums exist upstream, so byte-level trust still rests on HTTPS + zip integrity.
 - [scanparse.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/enhancements/code/scanparse.py) —
   `python scanparse.py xxx_error.txt parse1.txt parse2.txt` — converts a
   CORRECTIONS-repo `xxx_error.txt` into `xxx_printchange.txt`-format scan-error lines.
@@ -672,7 +674,7 @@ fixing several is gated on the taxonomy `human_decision` pass):
 - ~~`stardict/transcoder.py` is a divergent duplicate of `iast/transcoder.py`.~~ **Fixed 30-11-2026, slice #483:** now a shim over the canonical `iast/` module.
 - ~~Four scripts fail Python-3 parsing.~~ **Slice #484 (30-11-2026):** `make_babylon.py` ported to Python 3; the other three (`issue10/levenshtein.py`, `issue10/suggest.py`, `updateByLine_python2.py`) are explicitly RETIRED archival snapshots with no port planned.
 - ~~No dependency manifest~~ — `pyproject.toml` added 30-11-2026 (slice #482); `flask*` needed only by the issue445 prototype.
-- `dictionary_init.sh` downloads over plain HTTP without verification (P2).
+- ~~`dictionary_init.sh` downloads over plain HTTP without verification (P2).~~ **Fixed 11-12-2026 (verified live):** the script already serves HTTPS S3 blob URLs with `curl -fSL` + `unzip -tq` verification (slice #486); the "plain HTTP" row was stale — live probes of the blob and Köln-scan URLs return 200 over HTTPS and the repo contains no `http://` shell URLs.
 - ~~Thin CLIs: bare `sys.argv` indexing in `make_md.py`, `updateByLine.py` (P3).~~ **Fixed 11-12-2026:** the active tools now use `argparse` (`-h`/`--help`, exit code 2 on usage errors); positional arguments are unchanged for the shell workflows.
 - `xmltag/xmltag.py` carries dead code (unreachable `print`, unused `chkgreek`);
   `redo_all.sh` vs `catall.sh` list mismatch (documented in the walkthrough above).

@@ -59,6 +59,16 @@ def test_hardened_scripts_pass_shellcheck_when_installed():
     assert res.returncode == 0, res.stdout + res.stderr
 
 
+def test_hardened_scripts_use_https_urls_only():
+    """Anti-regrowth: no tracked shell script may carry a plaintext http:// URL."""
+    offenders = []
+    for rel in HARDENED_SCRIPTS:
+        for i, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), 1):
+            if "http://" in line:
+                offenders.append(f"{rel}:{i}: {line.strip()}")
+    assert offenders == [], "plaintext http:// found:\n" + "\n".join(offenders)
+
+
 def test_download_and_redo_scripts_reject_missing_and_traversal_args(tmp_path):
     scripts = [
         "enhancements/code/dictionary_init.sh",

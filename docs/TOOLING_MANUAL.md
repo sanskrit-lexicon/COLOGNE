@@ -679,7 +679,7 @@ fixing several is gated on the taxonomy `human_decision` pass):
 
 **What CI checks on every PR**
 ([.github/workflows/ci.yml](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.github/workflows/ci.yml)):
-`ruff` lint (Python-2 dirs excluded via
+`ruff` lint (only the three retired Python-2 files excluded via
 [ruff.toml](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ruff.toml)),
 change-file format validation (`changes*.txt` must follow the `NNN` +
 `old`/`new`/`ins`/`del` grammar), change-file UTF-8 validation, YAML lint. Dependabot

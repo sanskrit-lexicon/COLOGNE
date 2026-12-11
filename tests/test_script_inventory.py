@@ -28,5 +28,5 @@ def test_every_non_archival_script_is_listed_in_inventory():
         if f"`{rel}`" not in inventory_text:
             missing.append(rel)
 
-    assert count == 47
+    assert count == 48
     assert missing == [], f"Scripts missing from docs/script_inventory.md: {missing}"

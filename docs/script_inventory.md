@@ -2,7 +2,7 @@ _Created: 02-12-2026 · Last updated: 11-12-2026_
 
 # Script Compatibility & Inventory Matrix
 
-Compatibility matrix for every non-archival Python and shell script in `COLOGNE` (47 files total: 7 shared package modules in `cologne_tools/`, 40 executable/support scripts).
+Compatibility matrix for every non-archival Python and shell script in `COLOGNE` (48 files total: 8 shared package modules in `cologne_tools/`, 40 executable/support scripts).
 
 Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`, and `eascii/eachanges-degree/` are frozen under `archive-no-refactor` and indexed in [`docs/ARCHIVAL_WORKSPACES.md`](ARCHIVAL_WORKSPACES.md).
 
@@ -13,6 +13,7 @@ Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`
 | [`cologne_tools/__init__.py`](../cologne_tools/__init__.py) | Python 3.9+ | stdlib | Public package exports | `active-core` |
 | [`cologne_tools/changes.py`](../cologne_tools/changes.py) | Python 3.9+ | stdlib | `Change`, `init_changein`, `update` (`updateByLine` engine) | `active-core` |
 | [`cologne_tools/cli.py`](../cologne_tools/cli.py) | Python 3.9+ | stdlib | `make_parser` (shared argparse conventions) | `active-core` |
+| [`cologne_tools/run_record.py`](../cologne_tools/run_record.py) | Python 3.9+ | stdlib | `from_argv`/`finish`/`emit` (`@@RUN_RECORD@@` JSON summary) | `active-core` |
 | [`cologne_tools/entries.py`](../cologne_tools/entries.py) | Python 3.9+ | stdlib | `iter_entry_lines` (`<L>..<LEND>` / metaline scanner) | `active-core` |
 | [`cologne_tools/transliteration.py`](../cologne_tools/transliteration.py) | Python 3.9+ | stdlib | Facade over `iast/transcoder.py` | `active-core` |
 | [`cologne_tools/unicode_audit.py`](../cologne_tools/unicode_audit.py) | Python 3.9+ | stdlib | Extended-ASCII counting and TSV summary helpers | `active-core` |

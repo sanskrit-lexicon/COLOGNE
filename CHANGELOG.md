@@ -9,6 +9,10 @@ choose to cut a first release.
 
 ## [Unreleased]
 
+### Added
+
+- **Machine-readable run records for batch tools** (11-12-2026): new [`cologne_tools/run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/run_record.py) (`from_argv` / `finish` / `emit`) and the `@@RUN_RECORD@@ {json}` convention — one grep-able, parseable JSON line at the end of a run capturing script, args, UTC start, duration, status and per-run stats. Wired into `update` (`updateByLine` engine: `lines_in/lines_out/transactions/by_type`) and `run_summary_cli` (easummary: `dictionaries/outputs`); stdout prose unchanged. `tests/test_run_record.py` pins the record shape end-to-end through the CLI subprocess.
+
 ### Changed
 
 - **`dictionary_init.sh` HTTP-vs-HTTPS defect ruled resolved** (11-12-2026): live probes (blob + Köln-scan URLs, HTTPS 200) show the slice-#486 script already serves HTTPS S3 blob URLs with `curl -fSL` + `unzip -tq` verification and contains no `http://` URL; the P2 rows in `ARCHITECTURE_REVIEW.md` and `docs/TOOLING_MANUAL.md` were stale and are struck with the probe evidence. Added `tests/test_ops_scripts.py::test_hardened_scripts_use_https_urls_only` pinning the no-plaintext-HTTP invariant over the whole hardened-script set.

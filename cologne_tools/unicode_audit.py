@@ -126,6 +126,9 @@ def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=Fal
         eadicts.append((dictlo, eacounts))
 
     agg = summarize_dictionaries(eadicts)
+
+    from cologne_tools.run_record import emit, finish, from_argv
+
     if split_scripts:
         for suffix, prefix in (
             ("greek", ("GREEK",)),
@@ -140,3 +143,7 @@ def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=Fal
     else:
         rest = filter_by_unicode_prefix(agg, ("GREEK", "ARABIC"), invert=True)
     write_summary_tsv(f"{fileout}.tsv", rest)
+
+    record = from_argv("easummary", (csl_orig, fileout), metaline_only=metaline_only)
+    record = finish(record, "ok", dictionaries=len(DEFAULT_DICTLOS), outputs=1)
+    emit(record)

@@ -2,6 +2,7 @@
 
 from cologne_tools.changes import Change, init_changein, update
 from cologne_tools.entries import iter_entry_lines
+from cologne_tools.run_record import emit, finish, from_argv
 from cologne_tools.transliteration import (
     transcoder_get_dir,
     transcoder_processElements,
@@ -31,3 +32,6 @@ __all__ = [
     "update",
     "write_extended_ascii_report",
 ]
+
+run_record_exports = ["emit", "finish", "from_argv"]
+__all__ += run_record_exports

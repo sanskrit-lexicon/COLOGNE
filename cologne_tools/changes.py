@@ -104,3 +104,15 @@ def update(filein, changein, fileout):
     print(len(changes), "change transactions from", changein)
     for code, count in counter.items():
         print(count, "of type", code)
+
+    from cologne_tools.run_record import emit, finish, from_argv
+
+    record = from_argv("updateByLine", (filein, changein, fileout), lines_in=len(recs))
+    record = finish(
+        record,
+        "ok",
+        lines_out=nlines,
+        transactions=len(changes),
+        by_type=dict(counter),
+    )
+    emit(record)

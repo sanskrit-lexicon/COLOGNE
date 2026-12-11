@@ -1,4 +1,4 @@
-_Created: 15-05-2026 · Last updated: 30-11-2026_
+_Created: 15-05-2026 · Last updated: 11-12-2026_
 
 # COLOGNE Code and Architecture Review
 
@@ -181,8 +181,8 @@ Recommendation:
 Evidence:
 
 - `xmltag/redo_one.sh` and `eascii/redo_one.sh` hardcode `../../../cologne/csl-orig/v02/...` at line 4.
-- `enhancements/code/dictionary_init.sh` downloads over plain HTTP at lines 41, 44, and 47.
-- The download script does not use checksum verification or `curl -fSL`.
+- ~~`enhancements/code/dictionary_init.sh` downloads over plain HTTP at lines 41, 44, and 47.~~ **Resolved 11-12-2026:** the hardened script (slice #486) serves HTTPS S3 blob URLs with `curl -fSL` + `unzip -tq`; verified live (HTTPS 200; no `http://` URLs remain in any `.sh`).
+- ~~The download script does not use checksum verification or `curl -fSL`.~~ **Resolved 11-12-2026:** `curl -fSL` and `unzip -tq` are in place; upstream provides no checksums, so HTTPS + zip-integrity is the available ceiling.
 
 Impact:
 

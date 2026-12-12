@@ -22,9 +22,14 @@ Hard gates (the shipping behaviour, never relaxed by this script): malformed,
 odd, out-of-range, zero-numbered and old-text-mismatched change files exit
 non-zero and write no output.
 
+A pre-``update_combined`` engine (the documented "before" commit) is detected
+and the multi-file table is skipped, so the before run still reproduces.
+
 Usage:
   python tools/eval_update_by_line.py
   python tools/eval_update_by_line.py --json docs/eval/update_by_line.json
+  python tools/eval_update_by_line.py --gate
+  python tools/eval_update_by_line.py --check docs/eval/update_by_line_after.json
 """
 
 import argparse
@@ -39,7 +44,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from cologne_tools import changes  # noqa: E402
 from cologne_tools.changes import update  # noqa: E402
+
+MULTI_EVAL_SUPPORTED = hasattr(changes, "update_combined")
 
 # ---------------------------------------------------------------------------
 # Scenario corpus: exact input bytes + change text.  Endings are written as
@@ -150,6 +158,59 @@ def _f05(p, r):
     if p == 0 and r == 0:
         return 0.0
     return 1.25 * p * r / (0.25 * p + r)
+
+
+GATE = {"precision": 1.0, "recall": 1.0, "f05": 1.0, "fpr": 0.0}
+
+
+def gate_failures(total, multi_rows, multi_supported=True):
+    """Return the threshold violations that must fail ``--gate``.
+
+    Zero-denominator rows are vacuous (no gold positive), so their P/R/F0.5 is
+    not asserted; their harm, extra-line and ref-exact checks still are.
+    """
+    failures = []
+    if not multi_supported:
+        failures.append("multi change-file mode unavailable (update_combined missing)")
+    if total.get("failed"):
+        failures.append("hard gates failed: " + ", ".join(total["failed"]))
+    for key in ("precision", "recall", "f05"):
+        value = total.get(key)
+        if value is None or value < GATE[key]:
+            failures.append(f"{key}={value} < {GATE[key]}")
+    if total.get("fpr") != GATE["fpr"]:
+        failures.append(f"fpr={total.get('fpr')} > {GATE['fpr']}")
+    for key in ("text_harm", "ending_harm", "byte_harm", "extra_lines"):
+        value = total.get(key, 0)
+        if value != 0:
+            failures.append(f"{key}={value} > 0")
+    if total.get("ref_exact") != total.get("records"):
+        failures.append(f"ref_exact={total.get('ref_exact')}/{total.get('records')}")
+    for row in multi_rows:
+        name = row.get("scenario", "?")
+        if row.get("gold_positives", 0) > 0:
+            for key in ("precision", "recall", "f05"):
+                if row.get(key) != 1.0:
+                    failures.append(f"{name}: {key}={row.get(key)} < 1.0")
+        if row.get("byte_harm", 0) != 0:
+            failures.append(f"{name}: byte_harm={row['byte_harm']} > 0")
+        if row.get("extra_lines", 0) != 0:
+            failures.append(f"{name}: extra_lines={row['extra_lines']} > 0")
+        if row.get("ref_exact") != row.get("records"):
+            failures.append(
+                f"{name}: ref_exact={row.get('ref_exact')}/{row.get('records')}"
+            )
+    return failures
+
+
+def _payload(rows, total, multi_rows, multi_supported):
+    """One deterministic object for --json and --check (no timestamps)."""
+    return {
+        "rows": rows,
+        "aggregate": total,
+        "multi_rows": multi_rows,
+        "multi_supported": multi_supported,
+    }
 
 
 def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir):
@@ -278,7 +339,7 @@ def _multi_scenarios():
 
 
 def _run_multi(name, input_bytes, change_texts, tmpdir):
-    from cologne_tools.changes import update, update_combined
+    update_combined = changes.update_combined
 
     src = tmpdir / f"{name}.in"
     src.write_bytes(input_bytes)
@@ -326,6 +387,7 @@ def _run_multi(name, input_bytes, change_texts, tmpdir):
     for length in lengths:
         observed.append((out_texts[pos : pos + length], out_ends[pos : pos + length]))
         pos += length
+    extra_lines = len(out_texts) - pos
 
     tp = fp = fn = harm = ref_exact = 0
     untouched = 0
@@ -378,6 +440,7 @@ def _run_multi(name, input_bytes, change_texts, tmpdir):
         "byte_harm": harm,
         "fpr": round(harm / untouched, 4) if untouched else 0.0,
         "ref_exact": ref_exact,
+        "extra_lines": extra_lines,
         "sequential": seq_status,
     }
 
@@ -395,7 +458,7 @@ def _multi_markdown(rows):
 
 
 def _aggregate(rows):
-    keys = ("records", "transactions", "gold_positives", "tp", "fp", "fn", "untouched", "text_harm", "ending_harm", "byte_harm", "ref_exact")
+    keys = ("records", "transactions", "gold_positives", "tp", "fp", "fn", "untouched", "text_harm", "ending_harm", "byte_harm", "extra_lines", "ref_exact")
     total = {key: sum(r.get(key, 0) for r in rows if r.get("gate") == "PASS") for key in keys}
     p = total["tp"] / (total["tp"] + total["fp"]) if total["tp"] + total["fp"] else 1.0
     r = total["tp"] / (total["tp"] + total["fn"]) if total["tp"] + total["fn"] else 1.0
@@ -431,6 +494,8 @@ def _markdown(rows, total):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--json", help="write the per-scenario rows + aggregate to this JSON file")
+    parser.add_argument("--gate", action="store_true", help="exit 1 if any metric, harm or hard-gate threshold is missed")
+    parser.add_argument("--check", metavar="JSON", help="compare a fresh run with a committed JSON artifact; exit 1 on drift")
     args = parser.parse_args(argv)
 
     import tempfile
@@ -438,23 +503,62 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as tmp:
         tmpdir = Path(tmp)
         rows = [_run_scenario(name, data, changes, gate, tmpdir) for name, data, changes, gate in _scenarios()]
-        multi_rows = [_run_multi(name, data, changes, tmpdir) for name, data, changes in _multi_scenarios()]
+        multi_rows = (
+            [_run_multi(name, data, change_files, tmpdir) for name, data, change_files in _multi_scenarios()]
+            if MULTI_EVAL_SUPPORTED
+            else []
+        )
     total = _aggregate(rows)
     print(_markdown(rows, total))
     print()
     print("Multi change-file mode (`updateByLine --extra-changes`, one pass over the pristine input):")
     print()
-    print(_multi_markdown(multi_rows))
+    if MULTI_EVAL_SUPPORTED:
+        print(_multi_markdown(multi_rows))
+    else:
+        print("skipped: this engine predates `update_combined` (the documented before run still reproduces the single-file table)")
     print()
     print(f"scenarios: {total['scenarios']} · failed: {total['failed'] or 'none'}")
+
+    payload = _payload(rows, total, multi_rows, MULTI_EVAL_SUPPORTED)
+    status = 0
     if args.json:
         Path(args.json).parent.mkdir(parents=True, exist_ok=True)
         Path(args.json).write_text(
-            json.dumps({"rows": rows, "aggregate": total, "multi_rows": multi_rows}, indent=2) + "\n",
+            json.dumps(payload, indent=2) + "\n",
             encoding="utf-8",
         )
         print(f"JSON written to {args.json}")
-    return 0 if not total["failed"] else 1
+    if args.check:
+        check_path = Path(args.check)
+        if not check_path.exists():
+            print(f"CHECK: FAIL (missing {check_path})")
+            status = 1
+        else:
+            try:
+                expected = json.loads(check_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                print(f"CHECK: FAIL (cannot read {check_path}: {exc})")
+                status = 1
+            else:
+                if expected == payload:
+                    print(f"CHECK: PASS ({check_path} matches a fresh run)")
+                else:
+                    print(f"CHECK: FAIL ({check_path} differs from a fresh run)")
+                    for key in sorted(set(expected) | set(payload)):
+                        if expected.get(key) != payload.get(key):
+                            print(f"  differs: {key}")
+                    status = 1
+    if args.gate:
+        failures = gate_failures(total, multi_rows, MULTI_EVAL_SUPPORTED)
+        if failures:
+            print("GATE: FAIL")
+            for failure in failures:
+                print(f"  - {failure}")
+            status = 1
+        else:
+            print("GATE: PASS")
+    return status
 
 
 if __name__ == "__main__":

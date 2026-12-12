@@ -1,6 +1,13 @@
 """Shared utilities for the COLOGNE Sanskrit Lexicon build-meta toolkit."""
 
-from cologne_tools.changes import Change, init_changein, update, update_combined
+from cologne_tools.changes import Change, init_changein, update
+
+try:
+    from cologne_tools.changes import update_combined
+except ImportError as exc:  # documented "before" engine predates multi-file mode
+    if "update_combined" not in str(exc):
+        raise
+    update_combined = None
 from cologne_tools.entries import iter_entry_lines
 from cologne_tools.run_record import emit, finish, from_argv
 from cologne_tools.transliteration import (
@@ -30,9 +37,11 @@ __all__ = [
     "transcoder_processString",
     "transcoder_set_dir",
     "update",
-    "update_combined",
     "write_extended_ascii_report",
 ]
+
+if update_combined is not None:
+    __all__.append("update_combined")
 
 run_record_exports = ["emit", "finish", "from_argv"]
 __all__ += run_record_exports

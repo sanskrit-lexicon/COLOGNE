@@ -8,13 +8,15 @@ metric. Gold is the change file's own intent, so no human annotation is
 claimed: every `new` with a different text or `del` says "this record must
 change", every `ins` says "one line must appear after this record".
 
-Goal/stop condition: `tools/eval_update_by_line.py` runs from a clean tree;
-record-level P = R = F0.5 = 1.0000 and FPR = 0 across every scenario; the five
-hard gates stay PASS; `pytest` green; `ruff` clean.
+Goal/stop condition: `python tools/eval_update_by_line.py --gate` exits 0 from a
+clean tree; record-level P = R = F0.5 = 1.0000 and FPR = 0 across every
+scenario; the five hard gates stay PASS; `pytest` green; `ruff` clean.
 
 Machine-readable rows: [before](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/eval/update_by_line_before.json)
-(pre-fix engine) and [after](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/eval/update_by_line_after.json).
-The eval itself is [`tools/eval_update_by_line.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/eval_update_by_line.py).
+(pre-fix engine) and [after](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/eval/update_by_line_after.json),
+each carrying `multi_rows` and `multi_supported` (the before run has no
+`update_combined` and skips the multi-file table). The eval itself is
+[`tools/eval_update_by_line.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/eval_update_by_line.py).
 
 ## Metric definitions
 
@@ -94,6 +96,28 @@ python tools/eval_update_by_line.py --json docs/eval/update_by_line_before.json
 git checkout HEAD -- cologne_tools/changes.py
 ```
 
+The pre-fix engine predates `update_combined`; the harness detects that and
+skips the multi-file table, so this block still runs end-to-end. `--gate` is
+intentionally not used for the before run: it must fail on the nine damaged
+records.
+
+## Gate and drift check
+
+`--gate` turns the report into a regression gate: it exits 1 on a failed hard
+gate, P/R/F0.5 below 1.0, FPR above 0, any text/ending/byte harm, any extra
+output line, or a record that differs from the independent spec simulation.
+`--check` compares a fresh run with a committed JSON artifact and exits 1 on
+drift; both are wired into CI on Ubuntu and Windows.
+
+```bash
+python tools/eval_update_by_line.py --gate
+python tools/eval_update_by_line.py --check docs/eval/update_by_line_after.json
+```
+
+The Windows leg is the one that guards the line-terminator class this
+evaluation was built for; `--check` parses the JSON payload, so a file's own
+line endings do not affect the comparison.
+
 ## Multi change-file mode (12-12-2026, GTD `ZCV`)
 
 `updateByLine --extra-changes` applies N change files, each addressed to the
@@ -122,5 +146,7 @@ multi-file tables).
 - Lone CR is treated as a terminator; if a source ever uses CR inside a line,
   the engine's record model (one record per physical line) already assumes
   otherwise.
+- The gate is threshold-locked to this committed corpus; widening the corpus
+  starts a new baseline (frozen-gold discipline), not a silent threshold move.
 
 _Dr. Mārcis Gasūns_

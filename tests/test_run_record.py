@@ -91,6 +91,25 @@ def test_easummary_streams_the_handle_instead_of_a_line_list(tmp_path, monkeypat
     assert observed == {"is_list": False, "iter_is_self": True}
 
 
+def test_easummary_parallel_scan_preserves_dictionary_order(tmp_path, monkeypatch, capsys):
+    """Lever 1: the process pool keeps DEFAULT_DICTLOS order in the output."""
+    from cologne_tools import unicode_audit
+
+    for code, body in (("bb", "<L>1 β\n<LEND>\n"), ("aa", "<L>1 α\n<LEND>\n")):
+        dictdir = tmp_path / "v02" / code
+        dictdir.mkdir(parents=True)
+        (dictdir / f"{code}.txt").write_text(body, encoding="utf-8")
+
+    # Deliberately unsorted: the pool must return results in this exact order.
+    monkeypatch.setattr(unicode_audit, "DEFAULT_DICTLOS", ["bb", "aa"])
+    unicode_audit.run_summary_cli(str(tmp_path), str(tmp_path / "out"), workers=2)
+
+    out = capsys.readouterr().out
+    scan_lines = [l for l in out.splitlines() if "extended ascii characters for" in l]
+    assert [l.rsplit(" ", 1)[-1] for l in scan_lines] == ["bb", "aa"]
+    assert (tmp_path / "out.tsv").exists()
+
+
 def test_emit_writes_marker_and_single_json_line(capsys):
     record = run_record.finish(
         run_record.from_argv("s", ("x",), ), "ok", n=1

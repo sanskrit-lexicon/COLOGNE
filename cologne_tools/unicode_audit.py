@@ -1,5 +1,6 @@
 """Shared extended-ASCII (non-ASCII) audit and summary TSV helpers."""
 
+import os
 import re
 import sys
 import unicodedata
@@ -120,19 +121,54 @@ def write_summary_tsv(fileout, eacodes, chunksize=5):
     print(nrec, "records written to", fileout)
 
 
-def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=False):
-    """Run the cross-dictionary extended-ASCII summary pipeline."""
+def _scan_dictionary(task):
+    """Scan one dictionary file; the unit of work for the process pool."""
+    dictlo, csl_orig, metaline_only = task
+    filein = f"{csl_orig}/v02/{dictlo}/{dictlo}.txt"
+    with open(filein, encoding="utf-8") as handle:
+        # Stream the handle: iter_entry_lines rstrips each line anyway, so
+        # pre-reading the dictionary only doubled the rstrip and held the
+        # whole file in memory.
+        return dictlo, count_extended_ascii(handle, metaline_only=metaline_only)
+
+
+def _scan_dictionaries(csl_orig, dictlos, metaline_only, workers):
+    """Scan dictionaries in order, across processes when it pays off."""
+    tasks = [(dictlo, csl_orig, metaline_only) for dictlo in dictlos]
+    if workers is None:
+        workers = min(len(tasks), os.cpu_count() or 1)
+    if workers <= 1 or len(tasks) <= 1:
+        return [_scan_dictionary(task) for task in tasks]
+
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(max_workers=workers) as executor:
+        # map preserves input order, so the per-dictionary prints and the TSV
+        # columns stay in DEFAULT_DICTLOS order regardless of completion order.
+        return list(executor.map(_scan_dictionary, tasks))
+
+
+def run_summary_cli(
+    csl_orig,
+    fileout,
+    *,
+    metaline_only=False,
+    split_scripts=False,
+    workers=None,
+):
+    """Run the cross-dictionary extended-ASCII summary pipeline.
+
+    ``workers`` is the number of processes for the 36 independent dictionary
+    scans (default: one per CPU, capped at the dictionary count; 1 runs
+    in-process).
+    """
     from cologne_tools.run_record import emit, finish, from_argv
 
     record = from_argv("easummary", (csl_orig, fileout), metaline_only=metaline_only)
     eadicts = []
-    for dictlo in DEFAULT_DICTLOS:
-        filein = f"{csl_orig}/v02/{dictlo}/{dictlo}.txt"
-        with open(filein, encoding="utf-8") as handle:
-            # Stream the handle: iter_entry_lines rstrips each line anyway, so
-            # pre-reading the dictionary only doubled the rstrip and held the
-            # whole file in memory.
-            eacounts = count_extended_ascii(handle, metaline_only=metaline_only)
+    for dictlo, eacounts in _scan_dictionaries(
+        csl_orig, DEFAULT_DICTLOS, metaline_only, workers
+    ):
         print(len(eacounts), "extended ascii characters for", dictlo)
         eadicts.append((dictlo, eacounts))
 

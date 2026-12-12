@@ -30,6 +30,7 @@ Usage:
   python tools/eval_update_by_line.py --json docs/eval/update_by_line.json
   python tools/eval_update_by_line.py --gate
   python tools/eval_update_by_line.py --check docs/eval/update_by_line_after.json
+  python tools/eval_update_by_line.py --selftest
 """
 
 import argparse
@@ -38,6 +39,7 @@ import io
 import json
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -213,7 +215,7 @@ def _payload(rows, total, multi_rows, multi_supported):
     }
 
 
-def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir):
+def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir, engine=None):
     src = tmpdir / f"{name}.in"
     chg = tmpdir / f"{name}.chg"
     out = tmpdir / f"{name}.out"
@@ -222,7 +224,7 @@ def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir):
     gate_ok = False
     with contextlib.redirect_stdout(io.StringIO()):
         try:
-            update(str(src), str(chg), str(out))
+            (engine or update)(str(src), str(chg), str(out))
         except SystemExit as exc:
             gate_ok = expect_gate and exc.code == 1 and not out.exists()
     if expect_gate:
@@ -474,6 +476,125 @@ def _aggregate(rows):
     return total
 
 
+SELFTEST_INPUT = b"alpha\nbeta\ngamma\n"
+SELFTEST_CHANGE = "2 old beta\n2 new BETA\n"
+
+
+def _rewrite_output(engine, mutate):
+    """Wrap an engine: run it, then plant a defect in the output bytes."""
+
+    def wrapped(src, chg, out):
+        engine(src, chg, out)
+        path = Path(out)
+        path.write_bytes(mutate(path.read_bytes()))
+
+    return wrapped
+
+
+def _selftest():
+    """Prove the metric layer is sensitive: one clean control + five defects.
+
+    The hard gates have their own negative scenarios; this is the metric-layer
+    analogue (U75: a harness without negatives fake-passes).  A clean run must
+    pass the gate; each planted defect must move its metric and be refused.
+    """
+
+    def mutate_ending(data):
+        return data.replace(b"alpha\n", b"alpha\r\n", 1)
+
+    def mutate_text(data):
+        return data.replace(b"gamma", b"GAMMA", 1)
+
+    def mutate_wrong_replacement(data):
+        return data.replace(b"BETA", b"DELTA", 1)
+
+    def mutate_extra_line(data):
+        return data + b"extra\n"
+
+    def mutate_noop(src, chg, out):
+        update(src, chg, out)
+        Path(out).write_bytes(Path(src).read_bytes())
+
+    cases = [
+        # name, engine, expected row fields, gate must refuse?
+        (
+            "clean",
+            update,
+            {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f05": 1.0,
+                "text_harm": 0,
+                "ending_harm": 0,
+                "byte_harm": 0,
+                "extra_lines": 0,
+                "ref_exact": 3,
+            },
+            False,
+        ),
+        (
+            "corrupt-ending",
+            _rewrite_output(update, mutate_ending),
+            {"text_harm": 0, "ending_harm": 1, "byte_harm": 1},
+            True,
+        ),
+        (
+            "corrupt-text",
+            _rewrite_output(update, mutate_text),
+            {"text_harm": 1, "ending_harm": 0, "byte_harm": 1},
+            True,
+        ),
+        ("noop-change", mutate_noop, {"recall": 0.0, "tp": 0, "fn": 1}, True),
+        (
+            "wrong-replacement",
+            _rewrite_output(update, mutate_wrong_replacement),
+            {"precision": 1.0, "recall": 1.0, "ref_exact": 2},
+            True,
+        ),
+        (
+            "extra-line",
+            _rewrite_output(update, mutate_extra_line),
+            {"extra_lines": 1},
+            True,
+        ),
+    ]
+    failures = []
+    print("SELFTEST controls (one clean run + planted metric defects):")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmpdir = Path(tmp)
+        for name, engine, expected, must_refuse in cases:
+            row = _run_scenario(
+                name, SELFTEST_INPUT, SELFTEST_CHANGE, False, tmpdir, engine=engine
+            )
+            total = _aggregate([row])
+            refused = bool(gate_failures(total, [], True))
+            mismatched = {
+                key: (row.get(key), want)
+                for key, want in expected.items()
+                if row.get(key) != want
+            }
+            ok = not mismatched and refused == must_refuse
+            print(
+                f"  {name:<18} P/R/F={row.get('precision')}/{row.get('recall')}/{row.get('f05')} "
+                f"harm={row.get('text_harm')}/{row.get('ending_harm')}/{row.get('byte_harm')} "
+                f"extra={row.get('extra_lines')} ref={row.get('ref_exact')}/{row.get('records')} "
+                f"gate={'REFUSED' if refused else 'PASSED'} {'OK' if ok else 'FAIL'}"
+            )
+            if mismatched:
+                failures.append(f"{name}: {mismatched}")
+            if refused != must_refuse:
+                failures.append(
+                    f"{name}: gate refused={refused}, expected {must_refuse}"
+                )
+    if failures:
+        print("SELFTEST: FAIL")
+        for failure in failures:
+            print(f"  - {failure}")
+        return 1
+    print(f"SELFTEST: PASS ({len(cases) - 1} planted defects refused, clean control passed)")
+    return 0
+
+
 def _markdown(rows, total):
     header = "| scenario | recs | tx | gold+ | TP | FP | FN | P | R | F0.5 | untouched | text harm | ending harm | byte harm | FPR |"
     sep = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
@@ -496,9 +617,11 @@ def main(argv=None):
     parser.add_argument("--json", help="write the per-scenario rows + aggregate to this JSON file")
     parser.add_argument("--gate", action="store_true", help="exit 1 if any metric, harm or hard-gate threshold is missed")
     parser.add_argument("--check", metavar="JSON", help="compare a fresh run with a committed JSON artifact; exit 1 on drift")
+    parser.add_argument("--selftest", action="store_true", help="run the metric-layer mutation controls and exit")
     args = parser.parse_args(argv)
 
-    import tempfile
+    if args.selftest:
+        return _selftest()
 
     with tempfile.TemporaryDirectory() as tmp:
         tmpdir = Path(tmp)

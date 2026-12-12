@@ -92,6 +92,16 @@ def test_gate_rejects_a_corrupted_engine(monkeypatch, capsys):
     assert "GATE: FAIL" in capsys.readouterr().out
 
 
+def test_selftest_passes():
+    assert EVAL.main(["--selftest"]) == 0
+
+
+def test_selftest_fails_when_the_gate_goes_blind(monkeypatch):
+    """The selftest itself must fail if the gate stops refusing defects."""
+    monkeypatch.setattr(EVAL, "gate_failures", lambda *args, **kwargs: [])
+    assert EVAL._selftest() == 1
+
+
 def test_cli_check_detects_drift(tmp_path):
     artifact = tmp_path / "after.json"
     command = [sys.executable, str(ROOT / "tools" / "eval_update_by_line.py")]

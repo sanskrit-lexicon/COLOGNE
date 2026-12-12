@@ -35,6 +35,12 @@ def test_iter_entry_lines_supports_body_metaline_and_skip_options():
     assert meta_only == ["<L>1 root1", "<L>2 root2"]
 
 
+def test_count_extended_ascii_accepts_an_iterator():
+    """The scanner consumes any iterable of lines, not just a materialised list."""
+    sample = ["<L>1 α", "text β γ", "<LEND>"]
+    assert count_extended_ascii(iter(sample)) == count_extended_ascii(sample)
+
+
 def test_unicode_audit_summary_and_easummary_wrappers(tmp_path):
     easummary = load_script("eascii/easummary.py", "easummary_mod")
     easummary_meta = load_script("eascii/easummary_meta.py", "easummary_meta_mod")

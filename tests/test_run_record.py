@@ -65,6 +65,32 @@ def test_easummary_record_duration_covers_the_scan(tmp_path, capsys, monkeypatch
     assert record["duration_sec"] >= 0.19
 
 
+def test_easummary_streams_the_handle_instead_of_a_line_list(tmp_path, monkeypatch):
+    """Lever 2: run_summary_cli hands the open handle straight to the scanner."""
+    from cologne_tools import unicode_audit
+
+    dictdir = tmp_path / "v02" / "xx"
+    dictdir.mkdir(parents=True)
+    (dictdir / "xx.txt").write_text("<L>1 α\n text β\n<LEND>\n", encoding="utf-8")
+
+    monkeypatch.setattr(unicode_audit, "DEFAULT_DICTLOS", ["xx"])
+    observed = {}
+    real = unicode_audit.count_extended_ascii
+
+    def spy(lines, **kwargs):
+        # Probe while the handle is still open (run_summary_cli closes it).
+        observed["is_list"] = isinstance(lines, list)
+        observed["iter_is_self"] = iter(lines) is lines
+        return real(lines, **kwargs)
+
+    monkeypatch.setattr(unicode_audit, "count_extended_ascii", spy)
+    unicode_audit.run_summary_cli(str(tmp_path), str(tmp_path / "out"))
+
+    # A file handle iterates lazily and is its own iterator; a pre-read list
+    # would fail both checks.
+    assert observed == {"is_list": False, "iter_is_self": True}
+
+
 def test_emit_writes_marker_and_single_json_line(capsys):
     record = run_record.finish(
         run_record.from_argv("s", ("x",), ), "ok", n=1

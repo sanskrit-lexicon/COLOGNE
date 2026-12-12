@@ -114,6 +114,22 @@ def test_gather_open_tags_strips_self_closing_slash(tmp_path):
     assert gather_open_tags(str(sample)) == {"pb": 1, "div": 1}
 
 
+def test_gather_open_tags_name_semantics(tmp_path):
+    """Tag names end at the first space; closing/empty/unclosed forms are pinned."""
+    from cologne_tools.xml_tags import gather_open_tags
+
+    sample = tmp_path / "dict.txt"
+    sample.write_text(
+        "<L>1\n"
+        '<chg n="1">x</chg> <a/b> < foo> <> <pb\n'
+        "<LEND>\n",
+        encoding="utf-8",
+    )
+    # ``</chg>`` is a closing tag (skipped); ``< foo>`` and ``<>`` keep the
+    # empty name; ``<a/b>`` keeps the inner slash; an unclosed ``<pb`` is not a tag.
+    assert gather_open_tags(str(sample)) == {"chg": 1, "a/b": 1, "": 2}
+
+
 def test_unicode_audit_handles_unnamed_codepoints(tmp_path):
     """MEDIUM-6: C1 controls and private-use characters must not crash."""
     from cologne_tools.unicode_audit import (

@@ -59,7 +59,7 @@ Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`
 | [`localinstall/mac1/download2_all.sh`](../localinstall/mac1/download2_all.sh) | POSIX `sh` | `download2.sh` | None | Batch download (alt mirror) | `active-ops` |
 | [`stardict/redo.sh`](../stardict/redo.sh) | POSIX `sh` | `python3`, `Cologne_localcopy` | Optional `[dicts_dir]` (36 codes) | `output/*.babylon` | `active-ops` |
 | [`tools/propose_cleanup_taxonomy.py`](../tools/propose_cleanup_taxonomy.py) | Python 3.9+ | stdlib | Repo tree | `docs/cleanup/*` taxonomy proposals | `active-ops` |
-| [`tools/eval_update_by_line.py`](../tools/eval_update_by_line.py) | Python 3.9+ | stdlib | None (built-in scenario corpus) | Metrics table + optional `--json`, `--gate`, `--check` | `active-ops` |
+| [`tools/eval_update_by_line.py`](../tools/eval_update_by_line.py) | Python 3.9+ | stdlib | None (built-in scenario corpus) | Metrics table + optional `--json`, `--gate`, `--check`, `--selftest` | `active-ops` |
 | [`scripts/changelog_duplicate_bullets.py`](../scripts/changelog_duplicate_bullets.py) | Python 3.9+ | stdlib, `git` (`--staged`/`--ref`) | `CHANGELOG.md` | CI duplicate-bullet check | `repo-governance` |
 | [`scripts/changelog_released_headings.py`](../scripts/changelog_released_headings.py) | Python 3.9+ | stdlib, `git` | `CHANGELOG.md` | CI append-only release-heading check | `repo-governance` |
 

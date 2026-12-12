@@ -9,8 +9,10 @@ claimed: every `new` with a different text or `del` says "this record must
 change", every `ins` says "one line must appear after this record".
 
 Goal/stop condition: `python tools/eval_update_by_line.py --gate` exits 0 from a
-clean tree; record-level P = R = F0.5 = 1.0000 and FPR = 0 across every
-scenario; the five hard gates stay PASS; `pytest` green; `ruff` clean.
+clean tree; `python tools/eval_update_by_line.py --selftest` passes (the metric
+layer refuses planted defects); record-level P = R = F0.5 = 1.0000 and FPR = 0
+across every scenario; the five hard gates stay PASS; `pytest` green; `ruff`
+clean.
 
 Machine-readable rows: [before](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/eval/update_by_line_before.json)
 (pre-fix engine) and [after](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/eval/update_by_line_after.json),
@@ -109,7 +111,14 @@ output line, or a record that differs from the independent spec simulation.
 `--check` compares a fresh run with a committed JSON artifact and exits 1 on
 drift; both are wired into CI on Ubuntu and Windows.
 
+`--selftest` proves the metric layer is not a fake-pass: one clean control plus
+five planted defects (corrupted terminator, corrupted text, a no-op change, a
+wrong replacement that still changes the record, and an extra line). It asserts
+the expected metric movement and requires `--gate` to refuse each defect; it
+exits 0 only when all five are refused.
+
 ```bash
+python tools/eval_update_by_line.py --selftest
 python tools/eval_update_by_line.py --gate
 python tools/eval_update_by_line.py --check docs/eval/update_by_line_after.json
 ```

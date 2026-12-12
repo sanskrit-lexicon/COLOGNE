@@ -67,6 +67,8 @@ jobs:
       # The harness is stdlib-only; it imports cologne_tools.changes. The gate
       # is threshold-locked to the committed scenario corpus and the Windows
       # leg guards the line-terminator class the eval was built for.
+      - name: Metric mutation selftest
+        run: python tools/eval_update_by_line.py --selftest
       - name: Gate (P/R/F0.5=1, FPR=0, zero harm, ref-exact)
         run: python tools/eval_update_by_line.py --gate
       - name: Committed artifact drift

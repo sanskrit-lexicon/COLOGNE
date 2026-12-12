@@ -37,19 +37,19 @@ line number - each must exit 1 and write no output.
 
 ## Scenario corpus
 
-17 scenarios / 2,035 input records / 118 transactions / 75 gold positives /
-1,920 untouched records: LF, CRLF, mixed endings, lone CR, BOM + CRLF, missing
+20 scenarios / 2,044 input records / 121 transactions / 77 gold positives /
+1,926 untouched records: LF, CRLF, mixed endings, lone CR, BOM + CRLF, missing
 final newline, insert after an unterminated last line, `ins`+`new` / `new`+`ins`
-/ `ins`+`del` on one line, a seeded 2,000-record scale scenario, and the five
-hard-gate scenarios. Inputs are written as exact bytes so terminators survive
-the harness itself.
+/ `ins`+`del` on one line, `new` / `ins` / `del` on one of three identical lines,
+a seeded 2,000-record scale scenario, and the five hard-gate scenarios. Inputs
+are written as exact bytes so terminators survive the harness itself.
 
 ## Results (same corpus, same script, only the engine's I/O differs)
 
 | Run | P | R | F0.5 | TP/FP/FN | untouched | text harm | ending harm | byte harm | FPR |
 |---|---|---|---|---|---|---|---|---|---|
-| before (main `de69e19`) | 1.0000 | 1.0000 | 1.0000 | 75/0/0 | 1920 | 0 | 9 | 9 | 0.0047 |
-| after (this change) | 1.0000 | 1.0000 | 1.0000 | 75/0/0 | 1920 | 0 | 0 | 0 | 0.0000 |
+| before (main `de69e19`) | 1.0000 | 1.0000 | 1.0000 | 77/0/0 | 1926 | 0 | 9 | 9 | 0.0047 |
+| after (this change) | 1.0000 | 1.0000 | 1.0000 | 77/0/0 | 1926 | 0 | 0 | 0 | 0.0000 |
 
 The aggregate FPR is diluted by the 1,900 untouched LF records of the scale
 scenario. Per scenario, the damage before the fix is total wherever the input
@@ -63,7 +63,7 @@ is not already the platform's native ending:
 | mixed_endings | 4 | 3 | 3 | 0.7500 | 0.0000 |
 | no_final_newline | 2 | 1 | 1 | 0.5000 | 0.0000 |
 
-`ref exact` = 2,035/2,035 and extra lines = 0 in both runs: the engine's text
+`ref exact` = 2,044/2,044 and extra lines = 0 in both runs: the engine's text
 semantics were already correct; only the byte layer damaged untouched records.
 
 ## Findings
@@ -132,13 +132,25 @@ line endings do not affect the comparison.
 `updateByLine --extra-changes` applies N change files, each addressed to the
 pristine input, in one pass (same gold/harm definitions, union of every file's
 intents). The last column runs the workflow it replaces - each file applied
-sequentially - and shows it breaks as soon as a file inserts a line.
+sequentially - and shows where it breaks: an insertion shifts a later anchor,
+or a second file's old text was already rewritten by the first.
+`multi_duplicate_lines` is the control where it survives (`same`).
 
 | multi-file scenario | recs | files | tx | gold+ | P | R | F0.5 | untouched | byte harm | FPR | sequential (old workflow) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | multi_insert_shift | 20 | 2 | 2 | 1 | 1.0000 | 1.0000 | 1.0000 | 18 | 0 | 0.0000 | failed (old mismatch) |
 | multi_crlf | 4 | 2 | 2 | 1 | 1.0000 | 1.0000 | 1.0000 | 2 | 0 | 0.0000 | failed (old mismatch) |
 | multi_unterminated | 3 | 2 | 2 | 0 | 1.0000 | 1.0000 | 1.0000 | 1 | 0 | 0.0000 | failed (old mismatch) |
+| multi_duplicate_lines | 3 | 2 | 2 | 2 | 1.0000 | 1.0000 | 1.0000 | 1 | 0 | 0.0000 | same |
+| multi_same_replacement_ok | 3 | 2 | 2 | 1 | 1.0000 | 1.0000 | 1.0000 | 2 | 0 | 0.0000 | failed (old mismatch) |
+
+Four conflict scenarios are hard gates, not metric rows: two different
+replacements on one line (`multi_conflict_replace`), replacement + deletion
+(`multi_conflict_new_del`), deletion + insertion (`multi_conflict_del_ins`),
+and insertion + deletion (`multi_conflict_ins_del`). Each must exit 1 and write
+nothing; `--gate` requires `PASS` for every one. The same-replacement pair is
+intentionally *not* a conflict and is scored as a normal row, so the negative
+class cannot over-refuse.
 
 Reproduce: `python tools/eval_update_by_line.py` (prints the single-file and
 multi-file tables).
@@ -155,6 +167,8 @@ multi-file tables).
 - Lone CR is treated as a terminator; if a source ever uses CR inside a line,
   the engine's record model (one record per physical line) already assumes
   otherwise.
+- Duplicate-line rows are addressed by line number; a text-searching engine
+  would edit the first match and fail `ref_exact` / `text_harm`.
 - The gate is threshold-locked to this committed corpus; widening the corpus
   starts a new baseline (frozen-gold discipline), not a silent threshold move.
 

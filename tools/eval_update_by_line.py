@@ -93,6 +93,9 @@ def _scenarios():
         ("no_final_newline", b"a\nb\nc", "1 old a\n1 new A\n", False),
         ("insert_after_last_without_newline", b"a\nb\nc", "3 old c\n3 ins AFTER-C\n", False),
         ("bom_crlf", b"\xef\xbb\xbfalpha\r\nbeta\r\n", "2 old beta\n2 new BETA\n", False),
+        ("duplicate_lines_new", b"same\nsame\nsame\n", "2 old same\n2 new SECOND\n", False),
+        ("duplicate_lines_ins", b"same\nsame\nsame\n", "2 old same\n2 ins INSERTED\n", False),
+        ("duplicate_lines_del", b"same\nsame\nsame\n", "2 old same\n2 del \n", False),
         ("ins_then_new_same_line", b"alpha\nbeta\n", "1 old alpha\n1 ins inserted\n1 old alpha\n1 new replaced\n", False),
         ("new_then_ins_same_line", b"alpha\nbeta\n", "1 old alpha\n1 new replaced\n1 old replaced\n1 ins after\n", False),
         ("ins_then_del_same_line", b"alpha\nbeta\n", "1 old alpha\n1 ins inserted\n1 old alpha\n1 del \n", False),
@@ -190,6 +193,10 @@ def gate_failures(total, multi_rows, multi_supported=True):
         failures.append(f"ref_exact={total.get('ref_exact')}/{total.get('records')}")
     for row in multi_rows:
         name = row.get("scenario", "?")
+        if "records" not in row:  # multi-file hard-gate scenario
+            if not str(row.get("gate", "")).startswith("PASS"):
+                failures.append(f"{name}: hard gate {row.get('gate')}")
+            continue
         if row.get("gold_positives", 0) > 0:
             for key in ("precision", "recall", "f05"):
                 if row.get(key) != 1.0:
@@ -319,28 +326,76 @@ def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir, engine=No
 
 
 def _multi_scenarios():
-    """Name, exact input bytes, and N change files all addressed to the pristine input."""
+    """Name, exact input bytes, N pristine-addressed change files, expected gate.
+
+    ``expected gate`` is True for a conflict that must exit 1 and write nothing;
+    the row is then a hard-gate row, not a metrics row.
+    """
     lines = "\n".join(f"line-{i:03d}" for i in range(1, 21)) + "\n"
+    conflict = b"a\nb\nc\n"
     return [
         (
             "multi_insert_shift",
             lines.encode(),
             ["3 old line-003\n3 ins AFTER-003\n", "5 old line-005\n5 new LINE-005\n"],
+            False,
         ),
         (
             "multi_crlf",
             b"alpha\r\nbeta\r\ngamma\r\ndelta\r\n",
             ["1 old alpha\n1 ins A2\n", "4 old delta\n4 new DELTA\n"],
+            False,
         ),
         (
             "multi_unterminated",
             b"a\nb\nc",
             ["1 old a\n1 ins A2\n", "3 old c\n3 ins AFTER-C\n"],
+            False,
+        ),
+        (
+            # Duplicate text across files: line numbers, not text search, must
+            # decide which record changes.
+            "multi_duplicate_lines",
+            b"same\nsame\nsame\n",
+            ["1 old same\n1 new FIRST\n", "3 old same\n3 new THIRD\n"],
+            False,
+        ),
+        (
+            # Two files asking for the SAME replacement is idempotent, not a
+            # conflict: the negative class must not over-refuse.
+            "multi_same_replacement_ok",
+            conflict,
+            ["2 old b\n2 new X\n", "2 old b\n2 new X\n"],
+            False,
+        ),
+        (
+            "multi_conflict_replace",
+            conflict,
+            ["2 old b\n2 new X\n", "2 old b\n2 new Y\n"],
+            True,
+        ),
+        (
+            "multi_conflict_new_del",
+            conflict,
+            ["2 old b\n2 new X\n", "2 old b\n2 del \n"],
+            True,
+        ),
+        (
+            "multi_conflict_del_ins",
+            conflict,
+            ["2 old b\n2 del \n", "2 old b\n2 ins X\n"],
+            True,
+        ),
+        (
+            "multi_conflict_ins_del",
+            conflict,
+            ["2 old b\n2 ins X\n", "2 old b\n2 del \n"],
+            True,
         ),
     ]
 
 
-def _run_multi(name, input_bytes, change_texts, tmpdir):
+def _run_multi(name, input_bytes, change_texts, tmpdir, expect_gate=False):
     update_combined = changes.update_combined
 
     src = tmpdir / f"{name}.in"
@@ -351,8 +406,16 @@ def _run_multi(name, input_bytes, change_texts, tmpdir):
         path.write_text(text, encoding="utf-8")
         change_paths.append(str(path))
     out = tmpdir / f"{name}.out"
+    gate_ok = False
     with contextlib.redirect_stdout(io.StringIO()):
-        update_combined(str(src), change_paths, str(out))
+        try:
+            update_combined(str(src), change_paths, str(out))
+        except SystemExit as exc:
+            gate_ok = expect_gate and exc.code == 1 and not out.exists()
+    if expect_gate:
+        return {"scenario": name, "gate": "PASS" if gate_ok else "FAIL"}
+    if not out.exists():
+        return {"scenario": name, "gate": "FAIL: no output"}
 
     in_text = input_bytes.decode("utf-8")
     in_lines = _split_lines(in_text)
@@ -453,6 +516,9 @@ def _multi_markdown(rows):
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
+        if "records" not in row:
+            lines.append(f"| {row['scenario']} | hard gate: {row['gate']} |" + " |" * 13)
+            continue
         lines.append(
             "| {scenario} | {records} | {files} | {transactions} | {gold_positives} | {tp} | {fp} | {fn} | {precision:.4f} | {recall:.4f} | {f05:.4f} | {untouched} | {byte_harm} | {fpr:.4f} | {sequential} |".format(**row)
         )
@@ -627,7 +693,10 @@ def main(argv=None):
         tmpdir = Path(tmp)
         rows = [_run_scenario(name, data, changes, gate, tmpdir) for name, data, changes, gate in _scenarios()]
         multi_rows = (
-            [_run_multi(name, data, change_files, tmpdir) for name, data, change_files in _multi_scenarios()]
+            [
+                _run_multi(name, data, change_files, tmpdir, expect_gate)
+                for name, data, change_files, expect_gate in _multi_scenarios()
+            ]
             if MULTI_EVAL_SUPPORTED
             else []
         )

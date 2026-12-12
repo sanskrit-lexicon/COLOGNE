@@ -129,8 +129,10 @@ def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=Fal
     for dictlo in DEFAULT_DICTLOS:
         filein = f"{csl_orig}/v02/{dictlo}/{dictlo}.txt"
         with open(filein, encoding="utf-8") as handle:
-            lines = [line.rstrip("\r\n") for line in handle]
-        eacounts = count_extended_ascii(lines, metaline_only=metaline_only)
+            # Stream the handle: iter_entry_lines rstrips each line anyway, so
+            # pre-reading the dictionary only doubled the rstrip and held the
+            # whole file in memory.
+            eacounts = count_extended_ascii(handle, metaline_only=metaline_only)
         print(len(eacounts), "extended ascii characters for", dictlo)
         eadicts.append((dictlo, eacounts))
 

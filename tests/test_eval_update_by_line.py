@@ -74,6 +74,68 @@ def test_vacuous_multi_row_does_not_fake_a_metric_failure():
     assert EVAL.gate_failures(dict(CLEAN_TOTAL), [row], True) == []
 
 
+def test_gate_fails_when_a_multi_hard_gate_fails():
+    failures = EVAL.gate_failures(
+        dict(CLEAN_TOTAL), [{"scenario": "m", "gate": "FAIL"}], True
+    )
+    assert any("m: hard gate FAIL" in failure for failure in failures)
+
+
+def test_duplicate_line_scenario_pins_the_addressed_line(tmp_path):
+    row = EVAL._run_scenario(
+        "duplicate",
+        b"same\nsame\nsame\n",
+        "2 old same\n2 new SECOND\n",
+        False,
+        tmp_path,
+    )
+    assert row["ref_exact"] == 3
+    assert row["text_harm"] == 0
+    assert row["tp"] == 1
+
+
+def test_duplicate_line_scenario_rejects_a_first_match_edit(tmp_path):
+    """A text-searching engine would edit line 1; the line-addressed one edits 2."""
+
+    def first_match(src, chg, out):
+        Path(out).write_bytes(b"SECOND\nsame\nsame\n")
+
+    row = EVAL._run_scenario(
+        "duplicate",
+        b"same\nsame\nsame\n",
+        "2 old same\n2 new SECOND\n",
+        False,
+        tmp_path,
+        engine=first_match,
+    )
+    assert row["ref_exact"] == 1
+    assert row["text_harm"] == 1
+    assert row["fn"] == 1
+
+
+def test_multi_conflict_scenario_refuses(tmp_path):
+    row = EVAL._run_multi(
+        "conflict",
+        b"a\nb\nc\n",
+        ["2 old b\n2 new X\n", "2 old b\n2 new Y\n"],
+        tmp_path,
+        expect_gate=True,
+    )
+    assert row == {"scenario": "conflict", "gate": "PASS"}
+
+
+def test_multi_same_replacement_is_not_a_conflict(tmp_path):
+    row = EVAL._run_multi(
+        "same",
+        b"a\nb\nc\n",
+        ["2 old b\n2 new X\n", "2 old b\n2 new X\n"],
+        tmp_path,
+    )
+    assert row["records"] == 3
+    assert row["tp"] == 1
+    assert row["precision"] == 1.0
+
+
 def test_gate_rejects_a_corrupted_engine(monkeypatch, capsys):
     """End-to-end negative control: a broken update() must make --gate exit 1."""
     monkeypatch.setattr(

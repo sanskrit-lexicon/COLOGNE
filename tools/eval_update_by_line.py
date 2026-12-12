@@ -255,6 +255,145 @@ def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir):
     }
 
 
+def _multi_scenarios():
+    """Name, exact input bytes, and N change files all addressed to the pristine input."""
+    lines = "\n".join(f"line-{i:03d}" for i in range(1, 21)) + "\n"
+    return [
+        (
+            "multi_insert_shift",
+            lines.encode(),
+            ["3 old line-003\n3 ins AFTER-003\n", "5 old line-005\n5 new LINE-005\n"],
+        ),
+        (
+            "multi_crlf",
+            b"alpha\r\nbeta\r\ngamma\r\ndelta\r\n",
+            ["1 old alpha\n1 ins A2\n", "4 old delta\n4 new DELTA\n"],
+        ),
+        (
+            "multi_unterminated",
+            b"a\nb\nc",
+            ["1 old a\n1 ins A2\n", "3 old c\n3 ins AFTER-C\n"],
+        ),
+    ]
+
+
+def _run_multi(name, input_bytes, change_texts, tmpdir):
+    from cologne_tools.changes import update, update_combined
+
+    src = tmpdir / f"{name}.in"
+    src.write_bytes(input_bytes)
+    change_paths = []
+    for i, text in enumerate(change_texts):
+        path = tmpdir / f"{name}.chg{i}"
+        path.write_text(text, encoding="utf-8")
+        change_paths.append(str(path))
+    out = tmpdir / f"{name}.out"
+    with contextlib.redirect_stdout(io.StringIO()):
+        update_combined(str(src), change_paths, str(out))
+
+    in_text = input_bytes.decode("utf-8")
+    in_lines = _split_lines(in_text)
+    in_records = [_split_ending(ln) for ln in in_lines]
+    out_lines = _split_lines(out.read_bytes().decode("utf-8"))
+    out_texts = [_split_ending(ln)[0] for ln in out_lines]
+    out_ends = [_split_ending(ln)[1] for ln in out_lines]
+
+    txs = []
+    for text in change_texts:
+        txs.extend(_parse_change(text))
+    gold = {tx["lnum"] for tx in txs if tx["code"] == "del" or (tx["code"] == "new" and tx["new"] != tx["old"])}
+    targeted = {tx["lnum"] for tx in txs}
+    replacements = {tx["lnum"]: tx["new"] for tx in txs if tx["code"] == "new"}
+    deletions = {tx["lnum"] for tx in txs if tx["code"] == "del"}
+    insertions = {}
+    for tx in txs:
+        if tx["code"] == "ins":
+            insertions.setdefault(tx["lnum"], []).append(tx["new"])
+
+    expected = []
+    lengths = []
+    for i, (text, _) in enumerate(in_records, start=1):
+        if i in deletions:
+            expected.append([])
+            lengths.append(0)
+            continue
+        rec = [replacements.get(i, text)] + insertions.get(i, [])
+        expected.append(rec)
+        lengths.append(len(rec))
+
+    observed = []
+    pos = 0
+    for length in lengths:
+        observed.append((out_texts[pos : pos + length], out_ends[pos : pos + length]))
+        pos += length
+
+    tp = fp = fn = harm = ref_exact = 0
+    untouched = 0
+    for i, (text, ending) in enumerate(in_records, start=1):
+        obs_texts, obs_ends = observed[i - 1]
+        changed = obs_texts[:1] != [text]
+        if i in gold:
+            tp += 1 if changed else 0
+            fn += 0 if changed else 1
+        elif changed:
+            fp += 1
+        if i not in targeted:
+            untouched += 1
+            seg = "".join(t + e for t, e in zip(obs_texts, obs_ends))
+            if seg != text + ending:
+                harm += 1
+        if obs_texts == expected[i - 1]:
+            ref_exact += 1
+
+    # The workflow this mode replaces: each file applied in sequence.
+    seq_src = src
+    seq_status = "same"
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            for k, path in enumerate(change_paths):
+                seq_out = tmpdir / f"{name}.seq{k}"
+                update(str(seq_src), path, str(seq_out))
+                seq_src = seq_out
+        except SystemExit:
+            seq_status = "failed (old mismatch)"
+        else:
+            if seq_src.read_bytes() != out.read_bytes():
+                seq_status = "drift"
+
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    return {
+        "scenario": name,
+        "records": len(in_records),
+        "files": len(change_texts),
+        "transactions": len(txs),
+        "gold_positives": len(gold),
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "f05": round(_f05(precision, recall), 4),
+        "untouched": untouched,
+        "byte_harm": harm,
+        "fpr": round(harm / untouched, 4) if untouched else 0.0,
+        "ref_exact": ref_exact,
+        "sequential": seq_status,
+    }
+
+
+def _multi_markdown(rows):
+    lines = [
+        "| multi-file scenario | recs | files | tx | gold+ | TP | FP | FN | P | R | F0.5 | untouched | byte harm | FPR | sequential (the old workflow) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for row in rows:
+        lines.append(
+            "| {scenario} | {records} | {files} | {transactions} | {gold_positives} | {tp} | {fp} | {fn} | {precision:.4f} | {recall:.4f} | {f05:.4f} | {untouched} | {byte_harm} | {fpr:.4f} | {sequential} |".format(**row)
+        )
+    return "\n".join(lines)
+
+
 def _aggregate(rows):
     keys = ("records", "transactions", "gold_positives", "tp", "fp", "fn", "untouched", "text_harm", "ending_harm", "byte_harm", "ref_exact")
     total = {key: sum(r.get(key, 0) for r in rows if r.get("gate") == "PASS") for key in keys}
@@ -299,13 +438,21 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as tmp:
         tmpdir = Path(tmp)
         rows = [_run_scenario(name, data, changes, gate, tmpdir) for name, data, changes, gate in _scenarios()]
+        multi_rows = [_run_multi(name, data, changes, tmpdir) for name, data, changes in _multi_scenarios()]
     total = _aggregate(rows)
     print(_markdown(rows, total))
+    print()
+    print("Multi change-file mode (`updateByLine --extra-changes`, one pass over the pristine input):")
+    print()
+    print(_multi_markdown(multi_rows))
     print()
     print(f"scenarios: {total['scenarios']} · failed: {total['failed'] or 'none'}")
     if args.json:
         Path(args.json).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.json).write_text(json.dumps({"rows": rows, "aggregate": total}, indent=2) + "\n", encoding="utf-8")
+        Path(args.json).write_text(
+            json.dumps({"rows": rows, "aggregate": total, "multi_rows": multi_rows}, indent=2) + "\n",
+            encoding="utf-8",
+        )
         print(f"JSON written to {args.json}")
     return 0 if not total["failed"] else 1
 

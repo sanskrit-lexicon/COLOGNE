@@ -197,6 +197,22 @@ This is the shared core of the Cologne correction machinery.
   [csl-corrections/docs/correction-workflow.md](https://github.com/sanskrit-lexicon/csl-corrections/blob/main/docs/correction-workflow.md);
   do not re-derive it from here.
 
+  **Multi change-file mode (one pass over the pristine input).** When several
+  queued change-files address the SAME pristine digitization (the usual batch
+  shape), do not run them one after another: the first insertion shifts every
+  later anchor. Pass the extra files in one call instead:
+
+  ```bash
+  python updateByLine.py OLDFILE CHGFILE1 NEWFILE --extra-changes CHGFILE2 CHGFILE3
+  ```
+
+  Every file is read against the pristine OLDFILE and merged into one plan:
+  one replacement per line, insertions collected per anchor in file order,
+  emitted in one pass. Conflicting intents on one line (two different
+  replacements, replacement + deletion, deletion + insertion) stop the run, and
+  each transaction's `old` text is still verified against the pristine line.
+  Line terminators are preserved exactly (CRLF, BOM, no final newline).
+
   **Worked example (executed 18-07-2026, real output).** A minimal three-line
   digitization and a one-transaction change-file:
 

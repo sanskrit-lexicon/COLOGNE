@@ -110,3 +110,94 @@ def test_untouched_records_stay_byte_identical(tmp_path):
     src = b"one\r\ntwo\r\nthree\nfour"
     out = _apply_bytes(tmp_path, src, "2 old two\n2 new TWO\n")
     assert out == b"one\r\nTWO\r\nthree\nfour"
+
+
+def _change_file(tmp_path, name, text):
+    path = tmp_path / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_combined_files_apply_in_one_pass_where_sequential_breaks(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_text("a\nb\nc\nd\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old a\n1 ins A2\n")
+    c2 = _change_file(tmp_path, "c2.txt", "3 old c\n3 new C\n")
+    out = tmp_path / "out.txt"
+    update_combined(str(src), [str(c1), str(c2)], str(out))
+    assert out.read_text(encoding="utf-8").splitlines() == ["a", "A2", "b", "C", "d"]
+
+    # Sequential application is the defect this mode removes: c2 is addressed
+    # to the pristine input, so after c1 inserted a line its anchors shifted.
+    with pytest.raises(SystemExit):
+        seq = tmp_path / "seq.txt"
+        ubl.update(str(src), str(c1), str(seq))
+        ubl.update(str(seq), str(c2), str(tmp_path / "seq2.txt"))
+
+
+def test_combined_preserves_crlf_endings(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_bytes(b"one\r\ntwo\r\nthree\r\n")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old one\n1 ins ONE-A\n")
+    c2 = _change_file(tmp_path, "c2.txt", "3 old three\n3 new THREE\n")
+    out = tmp_path / "out.txt"
+    update_combined(str(src), [str(c1), str(c2)], str(out))
+    assert out.read_bytes() == b"one\r\nONE-A\r\ntwo\r\nTHREE\r\n"
+
+
+def test_combined_rejects_two_different_replacements_on_one_line(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_text("a\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old a\n1 new X\n")
+    c2 = _change_file(tmp_path, "c2.txt", "1 old a\n1 new Y\n")
+    with pytest.raises(SystemExit):
+        update_combined(str(src), [str(c1), str(c2)], str(tmp_path / "out.txt"))
+
+
+def test_combined_allows_identical_replacements_from_two_files(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_text("a\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old a\n1 new X\n")
+    c2 = _change_file(tmp_path, "c2.txt", "1 old a\n1 new X\n")
+    out = tmp_path / "out.txt"
+    update_combined(str(src), [str(c1), str(c2)], str(out))
+    assert out.read_text(encoding="utf-8") == "X\n"
+
+
+def test_combined_rejects_delete_plus_insert_on_one_line(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_text("a\nb\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old a\n1 del \n")
+    c2 = _change_file(tmp_path, "c2.txt", "1 old a\n1 ins AFTER-DELETED\n")
+    with pytest.raises(SystemExit):
+        update_combined(str(src), [str(c1), str(c2)], str(tmp_path / "out.txt"))
+
+
+def test_combined_rejects_old_text_mismatch(tmp_path):
+    from cologne_tools.changes import update_combined
+
+    src = tmp_path / "in.txt"
+    src.write_text("a\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old WRONG\n1 new X\n")
+    with pytest.raises(SystemExit):
+        update_combined(str(src), [str(c1)], str(tmp_path / "out.txt"))
+
+
+def test_cli_extra_changes_flag_combines_files(tmp_path):
+    src = tmp_path / "in.txt"
+    src.write_text("a\nb\n", encoding="utf-8")
+    c1 = _change_file(tmp_path, "c1.txt", "1 old a\n1 ins A2\n")
+    c2 = _change_file(tmp_path, "c2.txt", "2 old b\n2 new B\n")
+    out = tmp_path / "out.txt"
+    ubl.main([str(src), str(c1), str(out), "--extra-changes", str(c2)])
+    assert out.read_text(encoding="utf-8").splitlines() == ["a", "A2", "B"]

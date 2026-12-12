@@ -29,6 +29,42 @@ def test_finish_stamps_status_duration_and_stats():
     assert done["duration_sec"] >= 0.009
 
 
+def test_finish_measures_from_creation_and_drops_private_stamp():
+    """duration_sec covers the whole run: finish measures from from_argv time."""
+    record = run_record.from_argv("s", ())
+    assert "_t0" in record
+    record["_t0"] -= 2.0  # pretend the record was created 2 s ago
+    done = run_record.finish(record, "ok")
+    assert "_t0" not in done
+    assert done["duration_sec"] >= 1.9
+
+
+def test_easummary_record_duration_covers_the_scan(tmp_path, capsys, monkeypatch):
+    """Regression: the run record used to be stamped AFTER the scan (~0 s)."""
+    from cologne_tools import unicode_audit
+
+    dictdir = tmp_path / "v02" / "xx"
+    dictdir.mkdir(parents=True)
+    (dictdir / "xx.txt").write_text("<L>1 α\n text β\n<LEND>\n", encoding="utf-8")
+
+    monkeypatch.setattr(unicode_audit, "DEFAULT_DICTLOS", ["xx"])
+    real = unicode_audit.count_extended_ascii
+
+    def slow_scan(lines, **kwargs):
+        time.sleep(0.2)
+        return real(lines, **kwargs)
+
+    monkeypatch.setattr(unicode_audit, "count_extended_ascii", slow_scan)
+
+    unicode_audit.run_summary_cli(str(tmp_path), str(tmp_path / "out"))
+    out = capsys.readouterr().out
+    marker_line = next(
+        l for l in out.splitlines() if l.startswith(run_record.MARKER + " ")
+    )
+    record = json.loads(marker_line.split(" ", 1)[1])
+    assert record["duration_sec"] >= 0.19
+
+
 def test_emit_writes_marker_and_single_json_line(capsys):
     record = run_record.finish(
         run_record.from_argv("s", ("x",), ), "ok", n=1

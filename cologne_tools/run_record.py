@@ -27,11 +27,17 @@ MARKER = "@@RUN_RECORD@@"
 
 
 def from_argv(script, args, **stats):
-    """Build a run record from the script name, its argument tuple and stats."""
+    """Build a run record from the script name, its argument tuple and stats.
+
+    Call this at the START of a run: ``start`` (and the private epoch stamp
+    consumed by :func:`finish`) is the moment the record is created, so
+    ``duration_sec`` covers the whole run, not just its tail.
+    """
     return {
         "script": script,
         "args": [str(a) for a in args],
         "start": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
+        "_t0": time.time(),
         **{k: v for k, v in stats.items()},
     }
 
@@ -39,8 +45,13 @@ def from_argv(script, args, **stats):
 def finish(record, status, **stats):
     """Stamp duration and status on ``record``; extra stats land verbatim."""
     record = dict(record)
+    # Prefer the sub-second epoch stamp from from_argv; fall back to parsing
+    # the second-resolution ``start`` for records built by hand.
+    t0 = record.pop("_t0", None)
+    if t0 is None:
+        t0 = _parse_start(record)
     record["status"] = status
-    record["duration_sec"] = round(time.time() - _parse_start(record), 3)
+    record["duration_sec"] = round(time.time() - t0, 3)
     record.update(stats)
     return record
 

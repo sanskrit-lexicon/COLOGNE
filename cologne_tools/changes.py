@@ -108,6 +108,9 @@ def _write_records(fileout, recs, endings):
 
 def update(filein, changein, fileout):
     """Apply validated ``changein`` transactions to ``filein`` and write ``fileout``."""
+    from cologne_tools.run_record import emit, finish, from_argv
+
+    record = from_argv("updateByLine", (filein, changein, fileout))
     changes = init_changein(changein)
     # newline="" keeps every record's exact terminator. CDSL sources are byte-
     # sensitive (CRLF and BOM must survive), and text-mode translation used to
@@ -162,12 +165,10 @@ def update(filein, changein, fileout):
     for code, count in counter.items():
         print(count, "of type", code)
 
-    from cologne_tools.run_record import emit, finish, from_argv
-
-    record = from_argv("updateByLine", (filein, changein, fileout), lines_in=len(recs))
     record = finish(
         record,
         "ok",
+        lines_in=len(recs),
         lines_out=nlines,
         transactions=len(changes),
         by_type=dict(counter),
@@ -233,6 +234,9 @@ def update_combined(filein, changeins, fileout):
     list), this is plan-based: every input line is read once, so line numbers
     in every file stay valid even when another file inserts lines before them.
     """
+    from cologne_tools.run_record import emit, finish, from_argv
+
+    record = from_argv("updateByLine", (filein, *changeins, fileout))
     recs, endings = _read_records(filein)
     default_ending = _dominant_ending(endings)
     print(len(recs), "lines read from", filein)
@@ -265,6 +269,13 @@ def update_combined(filein, changeins, fileout):
 
     from cologne_tools.run_record import emit, finish, from_argv
 
-    record = from_argv("updateByLine", (filein, *changeins, fileout), lines_in=len(recs))
-    record = finish(record, "ok", lines_out=nlines, transactions=total, by_type=dict(counter))
+    record = from_argv("updateByLine", (filein, *changeins, fileout))
+    record = finish(
+        record,
+        "ok",
+        lines_in=len(recs),
+        lines_out=nlines,
+        transactions=total,
+        by_type=dict(counter),
+    )
     emit(record)

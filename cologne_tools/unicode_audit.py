@@ -23,9 +23,16 @@ class EA:
         self.counts = {}
 
 
+# Non-ASCII characters only; the regex scans each line in C, so the Python
+# loop visits ~1M matches in PWG instead of all ~54M characters.
+_NONASCII_RX = re.compile(r"[^\x00-\x7f]")
+
+
 def count_extended_ascii(lines, *, metaline_only=False):
     """Count non-ASCII characters in entry lines (or metalines only)."""
     counts = {}
+    nonascii_findall = _NONASCII_RX.findall
+    dict_get = counts.get
     for line in iter_entry_lines(
         lines,
         include_metaline=True,
@@ -33,9 +40,8 @@ def count_extended_ascii(lines, *, metaline_only=False):
         skip_first_line=False,
         skip_page_lines=True,
     ):
-        for ch in line:
-            if ord(ch) > 127:
-                counts[ch] = counts.get(ch, 0) + 1
+        for ch in nonascii_findall(line):
+            counts[ch] = dict_get(ch, 0) + 1
     return counts
 
 

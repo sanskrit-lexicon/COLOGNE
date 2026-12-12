@@ -284,6 +284,7 @@
     "text_harm": 0,
     "ending_harm": 9,
     "byte_harm": 9,
+    "extra_lines": 0,
     "ref_exact": 2035,
     "precision": 1.0,
     "recall": 1.0,
@@ -291,5 +292,7 @@
     "fpr": 0.0047,
     "scenarios": 17,
     "failed": []
-  }
+  },
+  "multi_rows": [],
+  "multi_supported": false
 }

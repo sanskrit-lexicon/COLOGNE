@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Field-standard evaluation of the CDSL correction engine (updateByLine).
+
+Gold is the change file's own intent: every ``new`` (with a different text) or
+``del`` transaction says "this input record must change", every ``ins`` says
+"one line must appear after this record".  The engine's output is scored
+against that gold at the record level, and every record the change file does
+NOT target is checked for damage (the harm metric: an already-correct record
+whose bytes, text or line terminator changed).
+
+Reported metrics (per scenario and micro-averaged):
+
+  P / R / F0.5   precision, recall and F0.5 over targeted records
+  FPR            fraction of untouched records whose bytes changed
+  text_harm      untouched records whose text changed
+  ending_harm    untouched records whose line terminator changed
+  byte_harm      untouched records whose serialized bytes changed
+  ref_exact      records whose text equals an independent spec simulation
+  extra/missing  output lines vs the simulated length of every record
+
+Hard gates (the shipping behaviour, never relaxed by this script): malformed,
+odd, out-of-range, zero-numbered and old-text-mismatched change files exit
+non-zero and write no output.
+
+Usage:
+  python tools/eval_update_by_line.py
+  python tools/eval_update_by_line.py --json docs/eval/update_by_line.json
+"""
+
+import argparse
+import contextlib
+import io
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from cologne_tools.changes import update  # noqa: E402
+
+# ---------------------------------------------------------------------------
+# Scenario corpus: exact input bytes + change text.  Endings are written as
+# bytes so CRLF / lone CR / missing final newline survive the round trip.
+# ---------------------------------------------------------------------------
+
+
+def _scenarios():
+    lf = b"line-one\nline-two\nline-three\nline-four\n"
+    mini_changes = (
+        "; paired change records: new, ins, del\n"
+        "1 old line-one\n1 new LINE-ONE\n"
+        "2 old line-two\n2 ins inserted-after-two\n"
+        "3 old line-three\n3 del ignored\n"
+    )
+    crlf_body = b"alpha\r\nbeta\r\ngamma\r\ndelta\r\n"
+    mixed = b"one\ntwo\r\nthree\rfour\nlast-no-newline"
+    rng = random.Random(20261212)
+    scale_lines = [f"record-{i:05d}" for i in range(1, 2001)]
+    scale_txs = []
+    for lnum in sorted(rng.sample(range(1, 2001), 100)):
+        op = rng.choice(["new", "ins", "del"])
+        if op == "new":
+            scale_txs.append(f"{lnum} old {scale_lines[lnum - 1]}\n{lnum} new CHANGED-{lnum}\n")
+        elif op == "ins":
+            scale_txs.append(f"{lnum} old {scale_lines[lnum - 1]}\n{lnum} ins INSERTED-{lnum}\n")
+        else:
+            scale_txs.append(f"{lnum} old {scale_lines[lnum - 1]}\n{lnum} del \n")
+    return [
+        # name, input bytes, change text, expected hard-gate exit
+        ("fixtures_new_ins_del", lf, mini_changes, False),
+        ("lf_roundtrip", lf, "2 old line-two\n2 new LINE-TWO\n", False),
+        ("crlf_roundtrip", crlf_body, "2 old beta\n2 new BETA\n", False),
+        (
+            "crlf_new_ins_del",
+            crlf_body,
+            "1 old alpha\n1 new ALPHA\n2 old beta\n2 ins inserted\n3 old gamma\n3 del \n",
+            False,
+        ),
+        ("mixed_endings", mixed, "1 old one\n1 new ONE\n", False),
+        ("no_final_newline", b"a\nb\nc", "1 old a\n1 new A\n", False),
+        ("insert_after_last_without_newline", b"a\nb\nc", "3 old c\n3 ins AFTER-C\n", False),
+        ("bom_crlf", b"\xef\xbb\xbfalpha\r\nbeta\r\n", "2 old beta\n2 new BETA\n", False),
+        ("ins_then_new_same_line", b"alpha\nbeta\n", "1 old alpha\n1 ins inserted\n1 old alpha\n1 new replaced\n", False),
+        ("new_then_ins_same_line", b"alpha\nbeta\n", "1 old alpha\n1 new replaced\n1 old replaced\n1 ins after\n", False),
+        ("ins_then_del_same_line", b"alpha\nbeta\n", "1 old alpha\n1 ins inserted\n1 old alpha\n1 del \n", False),
+        ("scale_seeded_2000", ("\n".join(scale_lines) + "\n").encode(), "".join(scale_txs), False),
+        ("gate_old_mismatch", lf, "1 old WRONG\n1 new x\n", True),
+        ("gate_odd_transactions", lf, "1 old line-one\n", True),
+        ("gate_malformed_pair", lf, "1 new x\n1 new y\n", True),
+        ("gate_zero_line", lf, "0 old line-four\n0 new SILENT-WRONG\n", True),
+        ("gate_out_of_range", lf, "99 old nope\n99 new x\n", True),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Metrics
+# ---------------------------------------------------------------------------
+
+
+def _split_ending(line):
+    if line.endswith("\r\n"):
+        return line[:-2], "\r\n"
+    if line.endswith("\n"):
+        return line[:-1], "\n"
+    if line.endswith("\r"):
+        return line[:-1], "\r"
+    return line, ""
+
+
+def _split_lines(text):
+    """Split on \\r\\n / \\n / \\r only (str.splitlines also eats \\f, \\x85, ...)."""
+    lines = []
+    start = 0
+    i = 0
+    while i < len(text):
+        if text[i] == "\n":
+            lines.append(text[start : i + 1])
+            i += 1
+            start = i
+        elif text[i] == "\r":
+            end = i + 2 if i + 1 < len(text) and text[i + 1] == "\n" else i + 1
+            lines.append(text[start:end])
+            i = end
+            start = i
+        else:
+            i += 1
+    if start < len(text):
+        lines.append(text[start:])
+    return lines
+
+
+def _parse_change(text):
+    txs = []
+    lines = [ln for ln in text.splitlines() if ln and not ln.startswith(";")]
+    for old, new in zip(lines[0::2], lines[1::2]):
+        lnum_old, _, rest = old.partition(" ")
+        oldtext = rest.partition(" ")[2]
+        lnum_new, _, rest_new = new.partition(" ")
+        code, _, newtext = rest_new.partition(" ")
+        if lnum_old != lnum_new:
+            raise ValueError(f"unpaired change record: {old!r} / {new!r}")
+        txs.append({"lnum": int(lnum_old), "code": code, "old": oldtext, "new": newtext})
+    return txs
+
+
+def _f05(p, r):
+    if p == 0 and r == 0:
+        return 0.0
+    return 1.25 * p * r / (0.25 * p + r)
+
+
+def _run_scenario(name, input_bytes, change_text, expect_gate, tmpdir):
+    src = tmpdir / f"{name}.in"
+    chg = tmpdir / f"{name}.chg"
+    out = tmpdir / f"{name}.out"
+    src.write_bytes(input_bytes)
+    chg.write_text(change_text, encoding="utf-8")
+    gate_ok = False
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            update(str(src), str(chg), str(out))
+        except SystemExit as exc:
+            gate_ok = expect_gate and exc.code == 1 and not out.exists()
+    if expect_gate:
+        return {"scenario": name, "gate": "PASS" if gate_ok else "FAIL"}
+    if not out.exists():
+        return {"scenario": name, "gate": "FAIL: no output"}
+
+    in_text = src.read_bytes().decode("utf-8")
+    in_lines = _split_lines(in_text)
+    out_lines = _split_lines(out.read_bytes().decode("utf-8"))
+
+    in_records = [_split_ending(ln) for ln in in_lines]
+    txs = _parse_change(change_text)
+
+    # Simulate the documented semantics independently of the engine.
+    sim = [[text] for text, _ in in_records]
+    for tx in txs:
+        rec = sim[tx["lnum"] - 1]
+        if tx["code"] == "new":
+            rec[0] = tx["new"]
+        elif tx["code"] == "ins":
+            rec.append(tx["new"])
+        elif tx["code"] == "del":
+            rec.pop(0)
+    expected_lengths = [len(rec) for rec in sim]
+
+    out_texts, out_ends = [], []
+    for ln in out_lines:
+        text, end = _split_ending(ln)
+        out_texts.append(text)
+        out_ends.append(end)
+
+    # Slice the flat output back into input records using the simulated lengths.
+    observed = []
+    pos = 0
+    for length in expected_lengths:
+        observed.append((out_texts[pos : pos + length], out_ends[pos : pos + length]))
+        pos += length
+    extra_lines = len(out_texts) - pos
+
+    gold = {tx["lnum"] for tx in txs if tx["code"] == "del" or (tx["code"] == "new" and tx["new"] != tx["old"])}
+    targeted = {tx["lnum"] for tx in txs}
+    noop_new = sum(1 for tx in txs if tx["code"] == "new" and tx["new"] == tx["old"])
+
+    tp = fp = fn = 0
+    text_harm = ending_harm = byte_harm = ref_exact = 0
+    untouched = 0
+    for i, (in_text_, in_end) in enumerate(in_records):
+        obs_texts, obs_ends = observed[i]
+        changed = obs_texts[:1] != [in_text_]
+        if i + 1 in gold:
+            if changed:
+                tp += 1
+            else:
+                fn += 1
+        elif changed:
+            fp += 1
+        if i + 1 not in targeted:
+            untouched += 1
+            if obs_texts != [in_text_]:
+                text_harm += 1
+            if obs_ends[:1] != [in_end]:
+                ending_harm += 1
+            if "".join(t + e for t, e in zip(obs_texts, obs_ends)) != in_text_ + in_end:
+                byte_harm += 1
+        if obs_texts == sim[i]:
+            ref_exact += 1
+
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    return {
+        "scenario": name,
+        "gate": "PASS",
+        "records": len(in_records),
+        "transactions": len(txs),
+        "gold_positives": len(gold),
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "f05": round(_f05(precision, recall), 4),
+        "untouched": untouched,
+        "text_harm": text_harm,
+        "ending_harm": ending_harm,
+        "byte_harm": byte_harm,
+        "fpr": round(byte_harm / untouched, 4) if untouched else 0.0,
+        "ref_exact": ref_exact,
+        "extra_lines": extra_lines,
+        "noop_new": noop_new,
+    }
+
+
+def _aggregate(rows):
+    keys = ("records", "transactions", "gold_positives", "tp", "fp", "fn", "untouched", "text_harm", "ending_harm", "byte_harm", "ref_exact")
+    total = {key: sum(r.get(key, 0) for r in rows if r.get("gate") == "PASS") for key in keys}
+    p = total["tp"] / (total["tp"] + total["fp"]) if total["tp"] + total["fp"] else 1.0
+    r = total["tp"] / (total["tp"] + total["fn"]) if total["tp"] + total["fn"] else 1.0
+    total.update(
+        precision=round(p, 4),
+        recall=round(r, 4),
+        f05=round(_f05(p, r), 4),
+        fpr=round(total["byte_harm"] / total["untouched"], 4) if total["untouched"] else 0.0,
+    )
+    failed = [row["scenario"] for row in rows if not str(row["gate"]).startswith("PASS")]
+    total["scenarios"] = len(rows)
+    total["failed"] = failed
+    return total
+
+
+def _markdown(rows, total):
+    header = "| scenario | recs | tx | gold+ | TP | FP | FN | P | R | F0.5 | untouched | text harm | ending harm | byte harm | FPR |"
+    sep = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+    lines = [header, sep]
+    for row in rows:
+        if "records" not in row:
+            lines.append(f"| {row['scenario']} | hard gate: {row['gate']} |" + " |" * 12)
+            continue
+        lines.append(
+            "| {scenario} | {records} | {transactions} | {gold_positives} | {tp} | {fp} | {fn} | {precision:.4f} | {recall:.4f} | {f05:.4f} | {untouched} | {text_harm} | {ending_harm} | {byte_harm} | {fpr:.4f} |".format(**row)
+        )
+    lines.append(
+        "| **TOTAL** | {records} | {transactions} | {gold_positives} | {tp} | {fp} | {fn} | {precision:.4f} | {recall:.4f} | {f05:.4f} | {untouched} | {text_harm} | {ending_harm} | {byte_harm} | {fpr:.4f} |".format(**total)
+    )
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--json", help="write the per-scenario rows + aggregate to this JSON file")
+    args = parser.parse_args(argv)
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmpdir = Path(tmp)
+        rows = [_run_scenario(name, data, changes, gate, tmpdir) for name, data, changes, gate in _scenarios()]
+    total = _aggregate(rows)
+    print(_markdown(rows, total))
+    print()
+    print(f"scenarios: {total['scenarios']} · failed: {total['failed'] or 'none'}")
+    if args.json:
+        Path(args.json).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.json).write_text(json.dumps({"rows": rows, "aggregate": total}, indent=2) + "\n", encoding="utf-8")
+        print(f"JSON written to {args.json}")
+    return 0 if not total["failed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

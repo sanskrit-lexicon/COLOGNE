@@ -1,4 +1,4 @@
-_Created: 18-07-2026 · Last updated: 11-12-2026_
+_Created: 18-07-2026 · Last updated: 12-12-2026_
 
 # Changelog
 
@@ -11,6 +11,8 @@ choose to cut a first release.
 
 ### Added
 
+- **Field-standard evaluation of the correction engine** (12-12-2026): new [`tools/eval_update_by_line.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/eval_update_by_line.py) scores `updateByLine` over a committed 17-scenario / 2,035-record corpus with record-level P/R/F0.5, FPR and a harm metric (untouched records whose text, terminator or bytes changed), plus five hard-gate scenarios; machine rows in [`docs/eval/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/docs/eval) and the before/after report in [`docs/UPDATE_BY_LINE_EVAL.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/UPDATE_BY_LINE_EVAL.md).
+
 - **Machine-readable run records for batch tools** (11-12-2026): new [`cologne_tools/run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/run_record.py) (`from_argv` / `finish` / `emit`) and the `@@RUN_RECORD@@ {json}` convention — one grep-able, parseable JSON line at the end of a run capturing script, args, UTC start, duration, status and per-run stats. Wired into `update` (`updateByLine` engine: `lines_in/lines_out/transactions/by_type`) and `run_summary_cli` (easummary: `dictionaries/outputs`); stdout prose unchanged. `tests/test_run_record.py` pins the record shape end-to-end through the CLI subprocess.
 
 ### Changed
@@ -21,6 +23,8 @@ choose to cut a first release.
 - **Argparse CLIs for the active tools** ([`ARCHITECTURE_REVIEW.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md) Phase 4): every active Python entry point now uses `argparse` with `-h`/`--help` and readable usage errors (exit code 2) instead of bare `sys.argv` indexing: the six `cologne_tools` thin wrappers (`updateByLine.py`, `eascii/ea.py`, `eascii/easummary.py`, `eascii/easummary_meta.py`, `xmltag/xmltag.py`, `xmltag/chgtag.py`) plus `xmlvalidate.py`, `scanparse.py`, `unicode_dump.py`, `cp1252_utf8.py`, `utf8_cp1252.py`, `iast/slp1_iast.py`, `makemd/make_md.py` and `stardict/make_babylon.py`. Positional arguments are unchanged, so the `eascii/`, `xmltag/` and `stardict/` shell workflows keep working. Added the shared [`cologne_tools/cli.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/cli.py) helper and [`tests/test_cli_ergonomics.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_cli_ergonomics.py) (28 cases pinning `-h` and missing-argument behaviour).
 
 ### Fixed
+
+- **`updateByLine` preserves line terminators** (12-12-2026): `cologne_tools/changes.py` reads and writes with `newline=""` and carries each record's exact terminator, so CRLF, lone CR, BOM and a missing final newline survive untouched records; inserted lines inherit the anchor's terminator, and an unterminated last line stays unterminated after an insertion. Text-mode I/O used to rewrite every untouched line (CRLF→LF here, LF→CRLF on Windows - the +273,723 bytes over 273,715 ap90 lines recorded in the csl-corrections 2026-08 batch readme). Eval harm 9 → 0 untouched records (FPR 0.0047 → 0.0000 aggregate; 1.0 → 0.0 on CRLF scenarios), P/R/F0.5 unchanged at 1.0, five hard gates still PASS; 8 regression tests added to `tests/test_update_by_line.py`.
 
 - **Bug-hunt pass-2 correctness tail** (11-12-2026, [report](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/BUGHUNT-FINDINGS-COLOGNE-02.12.2026.md)): `cologne_tools/changes.py` now mutates the original line record, so an `ins` is not silently dropped when a later `new`/`del` targets the same input line; `cologne_tools/xml_tags.py` strips the self-closing slash (`<pb/>` counts as `pb`, not `pb/`); `cologne_tools/unicode_audit.py` falls back to `NO NAME` instead of raising on unnamed codepoints (C1 controls, private-use) in `write_extended_ascii_report`, `filter_by_unicode_prefix` and `format_summary_tsv_lines`; `enhancements/code/xmlvalidate.py` exits `1` when DTD validation fails (was `0`, so `&&`/`set -e` callers treated invalid XML as a pass). Five regression tests added to `tests/test_bug_hunt_fixes.py`.
 - **Bug-hunt MEDIUM & LOW follow-ups** (02-12-2026, [report](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/BUGHUNT-FINDINGS-COLOGNE-02.12.2026.md)):

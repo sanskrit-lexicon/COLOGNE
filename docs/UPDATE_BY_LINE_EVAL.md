@@ -94,6 +94,22 @@ python tools/eval_update_by_line.py --json docs/eval/update_by_line_before.json
 git checkout HEAD -- cologne_tools/changes.py
 ```
 
+## Multi change-file mode (12-12-2026, GTD `ZCV`)
+
+`updateByLine --extra-changes` applies N change files, each addressed to the
+pristine input, in one pass (same gold/harm definitions, union of every file's
+intents). The last column runs the workflow it replaces - each file applied
+sequentially - and shows it breaks as soon as a file inserts a line.
+
+| multi-file scenario | recs | files | tx | gold+ | P | R | F0.5 | untouched | byte harm | FPR | sequential (old workflow) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| multi_insert_shift | 20 | 2 | 2 | 1 | 1.0000 | 1.0000 | 1.0000 | 18 | 0 | 0.0000 | failed (old mismatch) |
+| multi_crlf | 4 | 2 | 2 | 1 | 1.0000 | 1.0000 | 1.0000 | 2 | 0 | 0.0000 | failed (old mismatch) |
+| multi_unterminated | 3 | 2 | 2 | 0 | 1.0000 | 1.0000 | 1.0000 | 1 | 0 | 0.0000 | failed (old mismatch) |
+
+Reproduce: `python tools/eval_update_by_line.py` (prints the single-file and
+multi-file tables).
+
 ## Caveats
 
 - Deterministic, no model in the loop; no tier/version stamp applies.

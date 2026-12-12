@@ -83,12 +83,8 @@ def _dominant_ending(endings):
     return max(order, key=counts.__getitem__)
 
 
-def update(filein, changein, fileout):
-    """Apply validated ``changein`` transactions to ``filein`` and write ``fileout``."""
-    changes = init_changein(changein)
-    # newline="" keeps every record's exact terminator. CDSL sources are byte-
-    # sensitive (CRLF and BOM must survive), and text-mode translation used to
-    # rewrite every untouched line (LF -> CRLF on Windows, CRLF -> LF elsewhere).
+def _read_records(filein):
+    """Read ``filein`` keeping every physical line's exact terminator."""
     recs = []
     endings = []
     with open(filein, encoding="utf-8", newline="") as handle:
@@ -96,6 +92,27 @@ def update(filein, changein, fileout):
             text, ending = _split_ending(line)
             recs.append([text])
             endings.append([ending])
+    return recs, endings
+
+
+def _write_records(fileout, recs, endings):
+    """Write records with their stored terminators; return the line count."""
+    with open(fileout, encoding="utf-8", mode="w", newline="") as handle:
+        nlines = 0
+        for rec, rec_endings in zip(recs, endings):
+            for line, ending in zip(rec, rec_endings):
+                handle.write(line + ending)
+                nlines += 1
+    return nlines
+
+
+def update(filein, changein, fileout):
+    """Apply validated ``changein`` transactions to ``filein`` and write ``fileout``."""
+    changes = init_changein(changein)
+    # newline="" keeps every record's exact terminator. CDSL sources are byte-
+    # sensitive (CRLF and BOM must survive), and text-mode translation used to
+    # rewrite every untouched line (LF -> CRLF on Windows, CRLF -> LF elsewhere).
+    recs, endings = _read_records(filein)
     default_ending = _dominant_ending(endings)
     print(len(recs), "lines read from", filein)
 
@@ -138,12 +155,7 @@ def update(filein, changein, fileout):
 
         counter[change.chgcode] = counter.get(change.chgcode, 0) + 1
 
-    with open(fileout, encoding="utf-8", mode="w", newline="") as handle:
-        nlines = 0
-        for rec, rec_endings in zip(recs, endings):
-            for line, ending in zip(rec, rec_endings):
-                handle.write(line + ending)
-                nlines += 1
+    nlines = _write_records(fileout, recs, endings)
 
     print(nlines, "records written to", fileout)
     print(len(changes), "change transactions from", changein)
@@ -160,4 +172,99 @@ def update(filein, changein, fileout):
         transactions=len(changes),
         by_type=dict(counter),
     )
+    emit(record)
+
+
+def _conflict(changein, change):
+    print(f"COMBINE ERROR: conflicting change intents for line {change.lnumstr} in {changein}")
+    sys.exit(1)
+
+
+def _combine(changeins, recs):
+    """Merge N pristine-addressed change files into one one-pass plan.
+
+    Every change file is addressed to the *pristine* input, so the plan is
+    keyed to original line numbers: one replacement per line, insertions
+    collected per anchor in file order. Conflicting intents on one line (two
+    different replacements, replacement + deletion, deletion + insertion)
+    fail closed. Returns ``(replacements, deletions, insertions, counter,
+    total)``.
+    """
+    replacements = {}
+    deletions = set()
+    insertions = {}
+    counter = {}
+    total = 0
+    for changein in changeins:
+        for change in init_changein(changein):
+            total += 1
+            counter[change.chgcode] = counter.get(change.chgcode, 0) + 1
+            lnum = int(change.lnumstr)
+            if lnum < 1 or lnum > len(recs):
+                print("lnum error: ", change.lnumstr, "(line numbers start at 1)")
+                sys.exit(1)
+            oldtext = recs[lnum - 1][0]
+            if oldtext != change.oldtext:
+                print(f"CHANGE ERROR #2: Old mismatch line {change.n} of {changein}")
+                print(f"oldtext={oldtext}")
+                print(f"chg old={change.oldtext}")
+                sys.exit(1)
+            if change.chgcode == "new":
+                if lnum in deletions or (
+                    lnum in replacements and replacements[lnum] != change.newtext
+                ):
+                    _conflict(changein, change)
+                replacements[lnum] = change.newtext
+            elif change.chgcode == "del":
+                if lnum in insertions or lnum in replacements:
+                    _conflict(changein, change)
+                deletions.add(lnum)
+            elif change.chgcode == "ins":
+                if lnum in deletions:
+                    _conflict(changein, change)
+                insertions.setdefault(lnum, []).append(change.newtext)
+    return replacements, deletions, insertions, counter, total
+
+
+def update_combined(filein, changeins, fileout):
+    """Apply N pristine-addressed change files in ONE pass and write ``fileout``.
+
+    Unlike :func:`update` (sequential transactions mutating a growing record
+    list), this is plan-based: every input line is read once, so line numbers
+    in every file stay valid even when another file inserts lines before them.
+    """
+    recs, endings = _read_records(filein)
+    default_ending = _dominant_ending(endings)
+    print(len(recs), "lines read from", filein)
+    replacements, deletions, insertions, counter, total = _combine(changeins, recs)
+
+    out_recs = []
+    out_endings = []
+    for lnum, (rec, rec_endings) in enumerate(zip(recs, endings), start=1):
+        if lnum in deletions:
+            continue
+        text = replacements.get(lnum, rec[0])
+        ending = rec_endings[0]
+        ins_lines = insertions.get(lnum, ())
+        if ins_lines and not ending:
+            # Unterminated last line: terminate the anchor so the inserted
+            # lines can follow; the last inserted line stays unterminated.
+            ending = default_ending
+        out_recs.append([text])
+        out_endings.append([ending])
+        for k, ins_text in enumerate(ins_lines):
+            out_recs.append([ins_text])
+            out_endings.append(["" if not rec_endings[0] and k == len(ins_lines) - 1 else ending])
+
+    nlines = _write_records(fileout, out_recs, out_endings)
+    print(nlines, "records written to", fileout)
+    print(total, "change transactions from", ", ".join(changeins))
+    for code in ("new", "ins", "del"):
+        if counter.get(code):
+            print(counter[code], "of type", code)
+
+    from cologne_tools.run_record import emit, finish, from_argv
+
+    record = from_argv("updateByLine", (filein, *changeins, fileout), lines_in=len(recs))
+    record = finish(record, "ok", lines_out=nlines, transactions=total, by_type=dict(counter))
     emit(record)

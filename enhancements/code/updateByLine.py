@@ -31,10 +31,10 @@ _ROOT = str(Path(__file__).resolve().parents[2])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from cologne_tools.changes import Change, init_changein, update  # noqa: E402
+from cologne_tools.changes import Change, init_changein, update, update_combined  # noqa: E402
 from cologne_tools.cli import make_parser  # noqa: E402
 
-__all__ = ["Change", "init_changein", "update"]
+__all__ = ["Change", "init_changein", "update", "update_combined"]
 
 
 def main(argv=None):
@@ -42,8 +42,18 @@ def main(argv=None):
     parser.add_argument("filein", help="input text file")
     parser.add_argument("changein", help="change transactions file")
     parser.add_argument("fileout", help="output text file")
+    parser.add_argument(
+        "--extra-changes",
+        nargs="+",
+        metavar="CHANGEIN",
+        help="more change files, each addressed to the PRISTINE input; "
+        "combined with the primary changein file in ONE pass",
+    )
     args = parser.parse_args(argv)
-    update(args.filein, args.changein, args.fileout)
+    if args.extra_changes:
+        update_combined(args.filein, [args.changein, *args.extra_changes], args.fileout)
+    else:
+        update(args.filein, args.changein, args.fileout)
 
 
 if __name__ == "__main__":

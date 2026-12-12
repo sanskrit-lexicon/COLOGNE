@@ -1,6 +1,6 @@
 """Shared utilities for the COLOGNE Sanskrit Lexicon build-meta toolkit."""
 
-from cologne_tools.changes import Change, init_changein, update
+from cologne_tools.changes import Change, init_changein, update, update_combined
 from cologne_tools.entries import iter_entry_lines
 from cologne_tools.run_record import emit, finish, from_argv
 from cologne_tools.transliteration import (
@@ -30,6 +30,7 @@ __all__ = [
     "transcoder_processString",
     "transcoder_set_dir",
     "update",
+    "update_combined",
     "write_extended_ascii_report",
 ]
 

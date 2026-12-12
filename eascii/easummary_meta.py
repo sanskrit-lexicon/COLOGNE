@@ -53,11 +53,22 @@ def main(argv=None):
     parser = make_parser(__doc__)
     parser.add_argument("csl_orig_dir", help="directory containing the csl-orig dictionaries")
     parser.add_argument("out_prefix", help="output prefix for the TSV summaries")
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=None,
+        metavar="N",
+        help="worker processes for the per-dictionary scans (default: one per CPU; 1 = in-process)",
+    )
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     print(len(dictlos), "dictionary codes")
     run_summary_cli(
-        args.csl_orig_dir, args.out_prefix, metaline_only=True, split_scripts=False
+        args.csl_orig_dir,
+        args.out_prefix,
+        metaline_only=True,
+        split_scripts=False,
+        workers=args.jobs,
     )
 
 

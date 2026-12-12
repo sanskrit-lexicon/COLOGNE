@@ -65,6 +65,12 @@ architectural, not micro-optimisations:
    double `rstrip` (~6–8 % of the run, ~54 MB peak per dictionary saved).
 3. **`@@RUN_RECORD@@` duration under-reports** (finding, see below).
 
+> **Status 12-12-2026:** all three levers have landed (see CHANGELOG) — the
+> run-record duration is fixed, `easummary` streams each dictionary instead of
+> pre-reading it, and it now scans dictionaries in parallel (`--jobs`, default
+> one process per CPU). Best of 3 interleaved on the same 8-core box:
+> 9.07 s → 3.09 s (2.9×), all four summary TSVs byte-identical.
+
 ## Finding: run-record `duration_sec` measured only the tail (fixed)
 
 `from_argv` used to be called *after* the work completed in

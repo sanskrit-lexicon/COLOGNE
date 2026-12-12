@@ -65,17 +65,20 @@ architectural, not micro-optimisations:
    double `rstrip` (~6–8 % of the run, ~54 MB peak per dictionary saved).
 3. **`@@RUN_RECORD@@` duration under-reports** (finding, see below).
 
-## Finding: run-record `duration_sec` measures only the tail
+## Finding: run-record `duration_sec` measured only the tail (fixed)
 
-`from_argv` is called *after* the work completes in
+`from_argv` used to be called *after* the work completed in
 [`cologne_tools/changes.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/changes.py)
 and [`cologne_tools/unicode_audit.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/unicode_audit.py),
-so `start` is the end time and `duration_sec` covers only the final writes:
-`easummary` over 36 dictionaries records `duration_sec: 0.089` for a 5.2 s run.
-For a machine-readable audit record this makes the duration field useless on
-long runs. Fix: build the record at the start of the run (or stamp an epoch
-`t0` in `main`) and `finish` it after the work; the record shape and tests in
-[`tests/test_run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_run_record.py)
-stay unchanged.
+so `start` was the end time and `duration_sec` covered only the final writes:
+`easummary` over 36 dictionaries recorded `duration_sec: 0.089` for a 5.2 s run.
+
+Fixed on 12-12-2026: `from_argv` stamps the epoch at creation (kept in a
+private `_t0` that `finish` pops, so the emitted record shape is unchanged),
+and all three batch entry points (`update`, `update_combined`,
+`run_summary_cli`) create the record at the start of the run. `easummary` now
+records wall-seconds that match `/usr/bin/time` (11.744 s recorded vs 11.88 s
+real), and two regression tests pin it
+([`tests/test_run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_run_record.py)).
 
 _Dr. Mārcis Gasūns_

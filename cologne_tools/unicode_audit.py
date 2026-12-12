@@ -122,6 +122,9 @@ def write_summary_tsv(fileout, eacodes, chunksize=5):
 
 def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=False):
     """Run the cross-dictionary extended-ASCII summary pipeline."""
+    from cologne_tools.run_record import emit, finish, from_argv
+
+    record = from_argv("easummary", (csl_orig, fileout), metaline_only=metaline_only)
     eadicts = []
     for dictlo in DEFAULT_DICTLOS:
         filein = f"{csl_orig}/v02/{dictlo}/{dictlo}.txt"
@@ -132,8 +135,6 @@ def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=Fal
         eadicts.append((dictlo, eacounts))
 
     agg = summarize_dictionaries(eadicts)
-
-    from cologne_tools.run_record import emit, finish, from_argv
 
     if split_scripts:
         for suffix, prefix in (
@@ -150,6 +151,5 @@ def run_summary_cli(csl_orig, fileout, *, metaline_only=False, split_scripts=Fal
         rest = filter_by_unicode_prefix(agg, ("GREEK", "ARABIC"), invert=True)
     write_summary_tsv(f"{fileout}.tsv", rest)
 
-    record = from_argv("easummary", (csl_orig, fileout), metaline_only=metaline_only)
     record = finish(record, "ok", dictionaries=len(DEFAULT_DICTLOS), outputs=1)
     emit(record)

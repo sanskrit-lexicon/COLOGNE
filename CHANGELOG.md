@@ -31,9 +31,11 @@ choose to cut a first release.
 
 ### Changed
 
+- **Wide heatmap with feed summary** (13-12-2026): the activity heatmap is now 720 px - the trend's canvas - with the legend top-right and a summary panel (total commits, month span, busiest month, mean and active months) filling the width; every number is derived from the same committed CSV. The README trust line and the figures' `n` were refreshed to 311 commits.
+
 - **README data-flow diagram restyled tall** (13-12-2026): the mermaid `flowchart` switched from `LR` to `TD` with colour-coded node classes (inputs / tools / outputs), so it reads top-to-bottom in the README's layout section.
 
-- **Repository activity section in the README** (13-12-2026): the two generated figures plus their trust line (source = git history, n = 309 commits, 2014-01-14 → 2026-12-13, regeneration command).
+- **Repository activity section in the README** (13-12-2026): the two generated figures plus their trust line (source = git history, n = 311 commits, 2014-01-14 → 2026-12-13, regeneration command).
 
 - **README restructured around a fact block, badges and a docs map** (13-12-2026): [`README.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/README.md) now opens with a 3-sentence what-is, a fact table (license, Python matrix, tests command, manual, changelog) and three shields badges (CI, live issue count, license); the hardcoded issue-count table was dropped in favour of the live badge plus a tracker link, the 10-link cleanup list compressed to a `docs/cleanup/` pointer with grouped one-line doc rows, and a repository-layout table sourced from the operator manual added. The executed taxonomy example was re-run (533 proposals on 13-12-2026, committed ratified CSV unchanged at 464 rows).
 

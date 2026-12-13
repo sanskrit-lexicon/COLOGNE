@@ -100,57 +100,44 @@ silently alter the repo's tracked cleanup state.
 | [api/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/api) · [aws/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/aws) · [misc/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/misc) · [xsswork/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/xsswork) | REST-API design spec · S3 manifests · reference artifacts · XSS-hardening notes | 🟡 reference / archival |
 | [issues/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/issues) | per-issue archival workspaces | ⚪ archival |
 
-The full per-directory walkthrough - cheat-sheet, data flow, exact commands, status
-verdicts - is in the [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
+### At a glance
 
-### Data flow
-
-Where the data comes from and goes - a mermaid port of the operator manual's ASCII
-flow (inputs are sibling repos/trees, none of them inside COLOGNE):
+The same repo as a mindmap - colour-coded, because a mermaid mindmap's palette belongs to
+GitHub's theme while a flowchart's `classDef` belongs to us:
 
 ```mermaid
-flowchart TD
-    subgraph SIB [sibling repos / trees - not in COLOGNE]
-        ORIG["csl-orig/v02/xxx/xxx.txt<br/>dictionary digitizations"]
-        PYW["dictcode/pywork/dictcode.xml<br/>pywork-built XML"]
-        LOCAL["Cologne_localcopy/id/idxml/xml/<br/>local XML mirror"]
-    end
-    subgraph TOOLS [COLOGNE tools]
-        EA["eascii/ea.py<br/>character census"]
-        TAG["xmltag/xmltag.py<br/>tag census"]
-        MD["makemd/make_md.py<br/>Markdown export"]
-        STAR["stardict/make_babylon.py<br/>Babylon export - py2"]
-        UBL["enhancements/code/updateByLine.py<br/>correction engine"]
-        TRANS["iast/slp1_roman.xml<br/>transcode source of truth"]
-        TX["tools/propose_cleanup_taxonomy.py<br/>cleanup classifier"]
-    end
-    subgraph OUT [outputs]
-        EAD["eadata/ea_xxx.txt<br/>easummary*.tsv"]
-        TAGO["xmltag_xxx.txt<br/>all_xmltags.txt"]
-        MDO["MD/dict/*.md<br/>Hugo site feed"]
-        STARO["output/id.babylon<br/>StarDict toolchain"]
-        CLEAN["docs/cleanup/*<br/>human_decision loop"]
-        SITE["sanskrit-lexicon.uni-koeln.de<br/>displays"]
-    end
-    ORIG --> EA
-    ORIG --> TAG
-    ORIG --> UBL
-    PYW --> MD
-    LOCAL --> STAR
-    EA --> EAD
-    TAG --> TAGO
-    MD --> MDO
-    STAR --> STARO
-    UBL -->|"copy_orig.sh: the mutating step"| ORIG
-    TRANS --> SITE
-    TX --> CLEAN
-    classDef input fill:#ddf4ff,stroke:#54aeff,color:#1f2328
-    classDef tool fill:#dafbe1,stroke:#4ac26b,color:#1f2328
-    classDef out fill:#fff8c5,stroke:#d4a72c,color:#1f2328
-    class ORIG,PYW,LOCAL input
-    class EA,TAG,MD,STAR,UBL,TRANS,TX tool
-    class EAD,TAGO,MDO,STARO,CLEAN,SITE out
+flowchart LR
+    R((COLOGNE))
+    R --> I[Inputs]
+    R --> T[Tools]
+    R --> O[Outputs]
+    R --> L[Lanes]
+    I --> I1[csl-orig digitizations]
+    I --> I2[XML built by pywork]
+    I --> I3[Local XML mirror]
+    T --> T1[Character and tag census]
+    T --> T2[Markdown and Babylon exports]
+    T --> T3[Correction engine]
+    T --> T4[Transliteration tables]
+    T --> T5[Cleanup classifier]
+    O --> O1[Census reports]
+    O --> O2[Hugo Markdown]
+    O --> O3[Babylon files]
+    O --> O4[Cleanup proposals]
+    O --> O5[Website displays]
+    L --> L1[Corrections write back]
+    L --> L2[Live site]
+    L --> L3[Governance loop]
+    classDef root fill:#1f2328,stroke:#1f2328,color:#ffffff
+    classDef branch fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+    classDef leaf fill:#f6f8fa,stroke:#d0d7de,color:#1f2328
+    class R root
+    class I,T,O,L branch
+    class I1,I2,I3,T1,T2,T3,T4,T5,O1,O2,O3,O4,O5,L1,L2,L3 leaf
 ```
+
+The full per-directory walkthrough - cheat-sheet, data flow, exact commands, status
+verdicts - is in the [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
 
 ## Repository activity
 

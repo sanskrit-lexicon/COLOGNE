@@ -52,6 +52,19 @@ jobs:
       - run: pip install ".[test]"
       - run: python -m pytest
 
+  readme-toc:
+    name: README TOC in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.11"
+      # The TOC between <!-- toc --> / <!-- /toc --> is generated, never hand-edited:
+      # tools/gen_readme_toc.py rewrites it, --check fails when a heading changed
+      # without regenerating. Tests: tests/test_gen_readme_toc.py.
+      - run: python tools/gen_readme_toc.py --check
+
   eval-update-by-line:
     name: updateByLine eval gate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

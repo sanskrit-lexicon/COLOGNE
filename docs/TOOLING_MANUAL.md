@@ -1,6 +1,6 @@
 # COLOGNE cross-cutting tooling — operator manual
 
-_Created: 11-07-2026 · Last updated: 11-12-2026_
+_Created: 11-07-2026 · Last updated: 13-12-2026_
 
 This is the operator manual for the [COLOGNE](https://github.com/sanskrit-lexicon/COLOGNE)
 build-meta repository of the Cologne Digital Sanskrit Lexicon (CDSL) project. The test
@@ -173,6 +173,13 @@ the proposal.
 you run it only to verify it works, discard the diff afterwards (`git checkout --
 docs/cleanup`), as the README's own recorded verification run did — otherwise you
 silently reset the (eventually human-annotated) committed state.
+
+**README table of contents:** the TOC in `README.md` between the `<!-- toc -->` /
+`<!-- /toc -->` markers is generated - edit headings freely, never the TOC block by
+hand. `python tools/gen_readme_toc.py` rewrites it (GitHub anchor rules, fenced code
+skipped), `--check` exits 1 on drift and is the CI gate (`readme-toc` job), and
+`tests/test_gen_readme_toc.py` pins the slug rules, idempotence and the README's own
+freshness.
 
 ### enhancements/code/ — the correction engine and friends
 

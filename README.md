@@ -1,127 +1,167 @@
 # COLOGNE
 
-_Created: 14-01-2014 · Last updated: 30-11-2026_
+_Created: 14-01-2014 · Last updated: 13-12-2026_
 
-The Cologne Digital Sanskrit Dictionaries (CDSL) project has been accumulating
-build tooling, one-off scripts, generated reports, and issue-tracked
-proposals since 2014 — long enough that nobody can say offhand which files
-are load-bearing infrastructure, which are dead prototypes, and which are
-stale reports nobody regenerates anymore. **COLOGNE is the project's
-build-meta repository**: it holds the cross-cutting tooling, architecture
-review, and a non-destructive **cleanup taxonomy** that classifies every file
-in the repo — active tooling vs. generated report vs. archival issue-work vs.
-prototype vs. legacy — so a maintainer can approve, override, defer, or ignore
-each classification before anything gets moved or deleted.
+[![CI](https://github.com/sanskrit-lexicon/COLOGNE/actions/workflows/ci.yml/badge.svg)](https://github.com/sanskrit-lexicon/COLOGNE/actions/workflows/ci.yml)
+[![GitHub issues](https://img.shields.io/github/issues/sanskrit-lexicon/COLOGNE)](https://github.com/sanskrit-lexicon/COLOGNE/issues)
+[![License: GPL-3.0](https://img.shields.io/github/license/sanskrit-lexicon/COLOGNE)](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/LICENSE)
 
-Nothing is auto-deleted by this workflow. The taxonomy proposer only reads
-the tree and writes a CSV with `human_decision` left blank; a human (or an
-agent under his instruction) fills that column before any cleanup PR happens.
+**Build-meta repository of the Cologne Digital Sanskrit Dictionaries (CDSL)** - the
+cross-cutting tooling, architecture review and non-destructive cleanup taxonomy of a
+project that has accumulated scripts, generated reports and issue-tracked proposals
+since 2014. The taxonomy classifies every file - active tooling vs. generated report
+vs. archival issue-work vs. prototype vs. legacy - into a CSV with `human_decision`
+left blank, so a maintainer approves, overrides, defers or ignores each row before
+anything is moved or deleted. Nothing is auto-deleted by this workflow.
 
-## Operator manual
+| Fact | Value |
+|---|---|
+| License | [GPL-3.0](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/LICENSE) |
+| Python | 3.11 / 3.13 (CI matrix) |
+| Tests | `python -m pytest` |
+| Operator manual | [docs/TOOLING_MANUAL.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md) |
+| Changelog | [CHANGELOG.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CHANGELOG.md) |
 
-[docs/TOOLING_MANUAL.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md)
-is the detailed operator manual for every tooling directory in this repo — cheat-sheet,
-data-flow, per-directory walkthroughs with exact commands, the add-a-new-dictionary
-flow, load-bearing vs legacy verdicts, and a symptom → cause → cure table. Its
-improvement backlog lives in
-[docs/TOOLING_MANUAL.meta.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.meta.md).
+## Table of contents
 
-## Cleanup planning
+<!-- toc -->
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Repository layout](#repository-layout)
+- [Documentation map](#documentation-map)
+- [Issues and tracker](#issues-and-tracker)
+- [Correcting dictionary source text](#correcting-dictionary-source-text)
+- [License, citation, contributing](#license-citation-contributing)
+<!-- /toc -->
 
-- [ARCHITECTURE_REVIEW.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md) — architecture review and roadmap
-- [docs/cleanup/taxonomy_schema.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/taxonomy_schema.md) — the classification schema
-- [docs/cleanup/taxonomy_summary.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/taxonomy_summary.md) — summary of proposals
-- [docs/cleanup/taxonomy_proposals.csv](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/taxonomy_proposals.csv) — per-file approval CSV
-- [docs/cleanup/cleanup_issue_backlog.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/cleanup_issue_backlog.md) — proposed cleanup issue backlog
-- [docs/GENERATED_REPORTS.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/GENERATED_REPORTS.md) — inventory, regeneration commands, and storage policy for the 90 `mark-generated` reports (marked in [`.gitattributes`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.gitattributes))
-- [issues/README.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/issues/README.md) — archival policy and index for the 248 `archive-no-refactor` files in `issues/` (plus prototype exceptions)
-- [docs/ARCHIVAL_WORKSPACES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/ARCHIVAL_WORKSPACES.md) — full 270-file `archival-issue` inventory (including `eascii/eachanges-degree/` and `enhancements/` snapshots) and duplicated script families
-- [docs/REFERENCE_OWNERSHIP.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/REFERENCE_OWNERSHIP.md) — ownership and status (`canonical` vs. `historical` / `external-inventory`) for reference, AWS inventory, and governance files (cleanup slice 9, #487)
-- [docs/PROTOTYPES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/PROTOTYPES.md) — sunset disposition and safety boundaries for the 19 `promote-or-sunset` prototype files (cleanup slice 7, #485)
-- [docs/script_inventory.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/script_inventory.md) — compatibility matrix (runtime, dependencies, inputs/outputs, status) for all 46 non-archival scripts and `cologne_tools/` modules
+## Overview
 
-## Usage example — executed, real output
+Three documents describe this repo, with different jobs - not three parallel truths:
+this README (what the repo is and where to enter it), the
+[architecture review](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md)
+(code-quality findings and the modernization roadmap) and the
+[operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md)
+(how to actually run each tool).
 
-Regenerating the taxonomy proposal is a single command, run for real against
-this repo's current tree while writing this README
-([tools/propose_cleanup_taxonomy.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/propose_cleanup_taxonomy.py)):
+The cleanup programme is the repo's central workflow: a classifier scans the tree and
+proposes a lifecycle for every file, a human fills in the `human_decision` column of the
+per-file CSV, and only then does a cleanup PR happen. The classification schema, the
+summary and the proposed issue backlog live in
+[docs/cleanup/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/docs/cleanup).
 
-```bash
-python tools/propose_cleanup_taxonomy.py
-```
-
-Actual output (verification re-run 05-11-2026, repo-relative paths shown):
-
-```
-Wrote 485 proposals to docs/cleanup
-- docs/cleanup/taxonomy_schema.md
-- docs/cleanup/taxonomy_summary.md
-- docs/cleanup/taxonomy_proposals.csv
-- docs/cleanup/cleanup_issue_backlog.md
-```
-
-The generated CSV holds one classified row per scanned file (485 data rows
-when regenerated against the current tree on 05-11-2026; the committed CSV
-holds the last ratified 464-row pass) and leaves `human_decision` and `human_notes` blank so a
-maintainer can approve, override, defer, or ignore each proposed
-classification — this verification run's output was discarded (`git checkout`)
-afterward, so writing this README would not silently alter the repo's tracked
-cleanup state as a side effect.
-
-## Active-core tests
-
-The golden-file regression suite in
-[`tests/`](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tests) pins
-current behavior of `updateByLine.py`, `xmltag.py`, and `eascii/ea.py` — including
-the stop-on-old-line-mismatch rule and end-to-end CLI runs. Runtime dependencies
-are grouped by workflow (extras: `api`, `markdown`, `xmlvalidate`, `test`) in
-[`pyproject.toml`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/pyproject.toml);
-the tested scripts need only the standard library.
+## Quick start
 
 ```bash
 python -m pip install ".[test]"
 python -m pytest
 ```
 
-CI runs the suite on Python 3.11 and 3.13. This is coverage added *before* any
-import/path refactor; moving scripts into a shared package remains a later slice.
+CI runs the suite on Python 3.11 and 3.13. The tested scripts need only the standard
+library; runtime dependencies are grouped by workflow (extras: `api`, `markdown`,
+`xmlvalidate`, `test`) in
+[pyproject.toml](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/pyproject.toml).
 
-## Issues overview
+Regenerating the taxonomy proposal is a single command, executed for real against this
+repo's tree on 13-12-2026 while writing this README
+([tools/propose_cleanup_taxonomy.py](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/propose_cleanup_taxonomy.py)):
 
-As of 05-11-2026 (live counts via the GitHub API):
+```bash
+python tools/propose_cleanup_taxonomy.py
+```
 
-| State | Issues |
-|---|---|
-| Open | 187 |
-| Closed | 284 |
-| Total | 471 |
+Actual output (absolute paths shortened to `<repo>/`):
 
-The full, always-current list is on the
-[issue tracker](https://github.com/sanskrit-lexicon/COLOGNE/issues). Per-label
-and per-milestone breakdowns are intentionally not hardcoded here — they drift
-faster than a README can be maintained; filter the live tracker instead.
+```
+Wrote 533 proposals to <repo>/docs/cleanup
+- <repo>/docs/cleanup/taxonomy_schema.md
+- <repo>/docs/cleanup/taxonomy_summary.md
+- <repo>/docs/cleanup/taxonomy_proposals.csv
+- <repo>/docs/cleanup/cleanup_issue_backlog.md
+```
 
-## GitHub issue conventions
+The generated CSV holds one classified row per scanned file (533 when regenerated
+against the current tree on 13-12-2026; the committed CSV holds the last ratified
+464-row pass) and leaves `human_decision` and `human_notes` blank. The verification
+run's output was discarded (`git restore`) afterwards, so writing this README did not
+silently alter the repo's tracked cleanup state.
+
+## Repository layout
+
+| Directory | What it does | Status |
+|---|---|---|
+| [tools/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/tools) | cleanup classification and evaluation tooling (`propose_cleanup_taxonomy.py`, `eval_update_by_line.py`) | 🟢 active, headline |
+| [cologne_tools/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/cologne_tools) | shared engine package (change-file parsing, XML tag census, run records) behind the CLI scripts | 🟢 active core |
+| [enhancements/code/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/enhancements/code) | apply change-files to digitizations, XML-validate, encoding helpers (`updateByLine.py`) | 🟢 active core |
+| [eascii/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/eascii) · [xmltag/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/xmltag) | census of non-ASCII characters · census of XML tags per dictionary | 🟢 active audits |
+| [iast/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/iast) | SLP1⇄IAST transcode tables - source of truth for the live site | 🟢 canonical asset |
+| [localinstall/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/localinstall) | run the whole CDSL site locally (Mac/Windows runbooks) | 🟢 active runbooks |
+| [makemd/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/makemd) · [stardict/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/stardict) | XML → per-headword Markdown export · StarDict/Babylon export | 🟡 runnable, needs sibling trees |
+| [api/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/api) · [aws/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/aws) · [misc/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/misc) · [xsswork/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/xsswork) | REST-API design spec · S3 manifests · reference artifacts · XSS-hardening notes | 🟡 reference / archival |
+| [issues/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/issues) | per-issue archival workspaces | ⚪ archival |
+
+The full per-directory walkthrough - cheat-sheet, data flow, exact commands, status
+verdicts - is in the [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
+
+## Documentation map
+
+The [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md)
+is the detailed walkthrough of every tooling directory (cheat-sheet, data flow,
+per-directory sections, symptom → cause → cure table); its improvement backlog lives in
+[TOOLING_MANUAL.meta.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.meta.md).
+
+Everything else lives under [docs/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/docs)
+and in two root-level hubs:
+
+- [docs/cleanup/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/docs/cleanup) - the
+  cleanup taxonomy: schema, summary, per-file approval CSV and proposed issue backlog
+  (start at
+  [taxonomy_schema.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/cleanup/taxonomy_schema.md)).
+- [docs/GENERATED_REPORTS.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/GENERATED_REPORTS.md) -
+  inventory, regeneration commands and storage policy for the 90 `mark-generated`
+  reports (marked in [.gitattributes](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/.gitattributes)).
+- [issues/README.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/issues/README.md) ·
+  [docs/ARCHIVAL_WORKSPACES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/ARCHIVAL_WORKSPACES.md) -
+  archival policy and the archival inventories of `issues/` and the snapshot workspaces.
+- [docs/REFERENCE_OWNERSHIP.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/REFERENCE_OWNERSHIP.md) ·
+  [docs/PROTOTYPES.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/PROTOTYPES.md) ·
+  [docs/script_inventory.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/script_inventory.md) -
+  ownership verdicts, prototype sunset dispositions, per-script compatibility matrix.
+- [ARCHITECTURE_REVIEW.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/ARCHITECTURE_REVIEW.md) -
+  architecture review and roadmap.
+
+## Issues and tracker
+
+Every issue lives on the [tracker](https://github.com/sanskrit-lexicon/COLOGNE/issues);
+the badge above is the only live count kept here on purpose - hardcoded counts drift
+faster than a README can be maintained.
 
 This build-meta repo follows the
 [Cologne tooling-repo taxonomy](https://github.com/sanskrit-lexicon/csl-observatory/blob/main/runbook/cologne-tooling-runbook.md)
-for new issues (type + severity + milestone labels). Some older issues still
-carry legacy dictionary-style labels (`link-target`, `markup`, `scan-quality`,
-`text-correction`, …) from before this repo was recategorized; those are
-migrated opportunistically rather than in a bulk relabel. The org-level
-[Tooling Roadmap](https://github.com/orgs/sanskrit-lexicon/projects/9) project
-tracks tool work across all repositories.
-
-See [CLAUDE.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CLAUDE.md)
-for the full label and milestone definitions.
+for new issues (type + severity + milestone labels). Some older issues still carry
+legacy dictionary-style labels (`link-target`, `markup`, `scan-quality`,
+`text-correction`, …) from before this repo was recategorized; those are migrated
+opportunistically rather than in a bulk relabel. The org-level
+[Tooling Roadmap](https://github.com/orgs/sanskrit-lexicon/projects/9) project tracks
+tool work across all repositories. See
+[CLAUDE.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CLAUDE.md) for the full
+label and milestone definitions.
 
 ## Correcting dictionary source text
 
-COLOGNE holds build tooling, not the dictionary source files themselves.
-Corrections to the actual dictionary text (in `csl-orig`) are never made by
-hand-editing source — they go through the change-file workflow documented
-canonically in
+COLOGNE holds build tooling, not the dictionary source files themselves. Corrections to
+the actual dictionary text (in `csl-orig`) are never made by hand-editing source - they
+go through the change-file workflow documented canonically in
 [csl-corrections/docs/correction-workflow.md](https://github.com/sanskrit-lexicon/csl-corrections/blob/main/docs/correction-workflow.md).
+
+## License, citation, contributing
+
+- [LICENSE](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/LICENSE) - GPL-3.0.
+- [CITATION.cff](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CITATION.cff) -
+  machine-readable citation metadata.
+- [CONTRIBUTING.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CONTRIBUTING.md) ·
+  [CODE_OF_CONDUCT.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/CODE_OF_CONDUCT.md)
+- [SECURITY.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/SECURITY.md) - how to
+  report a vulnerability.
 
 ---
 

@@ -1,140 +1,151 @@
-# Data-flow prototypes - pick one
+# Data-flow and mindmap prototypes - pick one
 
 _Created: 13-12-2026 · Last updated: 13-12-2026_
 
-The README's data-flow figure is a mermaid port of the operator manual's ASCII flow.
-MG: «Data flow still looks 1994, propose 4 different prototypes to choose from».
-This file carries four deliberately different shapes of the SAME content; pick one
-(the number is enough) and it replaces the current `flowchart TD` in the README, then
-this file is deleted.
+MG's verdicts on the first round («Data flow still looks 1994, propose 4 different
+prototypes to choose from»):
 
-All four render on GitHub's mermaid; the support column says how confident that is.
-
-| # | Shape | Shows the write-back edge | GitHub support |
+| # | Shape | Verdict | Action |
 |---|---|---|---|
-| P1 | Sankey | as a flow back into `csl-orig` | untested - sankey is newer |
-| P2 | Mindmap | no (hierarchy only) | likely |
-| P3 | Sequence | yes, as a return message | yes - long-established |
-| P4 | Flowchart, modern shapes | yes, as a thick edge | yes |
+| P1 | Sankey | **OUT** - GitHub: «Unable to render rich display / circular link» | dropped: the correction write-back is a cycle and sankey cannot draw cycles |
+| P2 | Mindmap | easiest to understand, **but colours are bad** | kept - now 8 colour/skill variants below |
+| P3 | Sequence | **disliked** | dropped |
+| P4 | Flowchart, modern shapes | **best**, but labels are abbreviations and it is «not for this readme page, move outside» | full-word labels applied - the diagram now lives in [`docs/TOOLING_MANUAL.md`](TOOLING_MANUAL.md) § Data flow, not in the README |
 
-## P1 - Sankey
+The README no longer carries a data-flow diagram; the manual's ASCII block was replaced
+by the improved mermaid.
 
-Widths are **structural**: each edge weighs 1, a tool writing two artifacts weighs 2.
-No measured volumes are claimed - the diagram shows what flows where, not how much.
+## P2 - eight ways to draw the same mindmap
 
-```mermaid
-sankey-beta
+Same content everywhere: COLOGNE → Inputs / Tools / Outputs / Lanes. What differs is
+how much colour control you get and where the result renders.
 
-csl-orig digitizations,eascii census,1
-csl-orig digitizations,xmltag census,1
-csl-orig digitizations,updateByLine correction engine,1
-pywork XML,makemd Markdown export,1
-local XML mirror,stardict Babylon export,1
-eascii census,census reports,2
-xmltag census,census reports,2
-makemd Markdown export,Hugo site feed,1
-stardict Babylon export,StarDict toolchain,1
-updateByLine correction engine,csl-orig digitizations,1
-iast transcoder tables,website displays,1
-cleanup taxonomy,docs/cleanup human loop,1
-```
+| # | Way | Renders in | Colour control | Sample |
+|---|---|---|---|---|
+| M1 | Mermaid mindmap, native | GitHub README | **none** - GitHub's own theme only; `%%{init}%%` is ignored | inline below |
+| M2 | Mermaid mindmap + emoji | GitHub README | emoji only (they survive theming) | inline below |
+| M3 | Mermaid flowchart + `classDef` | GitHub README | **full palette** - the fix for «colours are bad» | inline below |
+| M4 | Graphviz `twopi`, radial SVG | anywhere (committed image) | full palette, light+dark | [`mindmap_twopi.svg`](../figures/prototypes/mindmap_twopi.svg) |
+| M5 | Graphviz `dot`, tree SVG | anywhere | full palette | [`mindmap_dot.svg`](../figures/prototypes/mindmap_dot.svg) |
+| M6 | ASCII tree | anywhere, even plain text | none | inline below |
+| M7 | markmap, interactive HTML | docs site / local browser | via CSS | [`mindmap_markmap.html`](../figures/prototypes/mindmap_markmap.html) |
+| M8 | HTML/CSS collapsible tree | docs site / local browser | via CSS | [`mindmap_html_tree.html`](../figures/prototypes/mindmap_html_tree.html) |
 
-## P2 - Mindmap
+My recommendation: **M3 for the README** (native, zero assets, and the only mermaid
+shape where the palette is yours), **M4 for the manual** (radial reads like a mind).
+M7/M8 are the interactive options if this ever moves to a docs site.
 
-Hierarchy instead of arrows: good for "what is in this repo", bad for direction -
-the write-back into `csl-orig` can only be stated as a leaf, not drawn.
+### M1 - Mermaid mindmap, native
 
 ```mermaid
 mindmap
   root((COLOGNE))
-    Inputs - sibling trees
+    Inputs
       csl-orig digitizations
-      pywork XML
-      local XML mirror
+      XML built by pywork
+      Local XML mirror
     Tools
-      eascii census
-      xmltag census
-      makemd export
-      stardict export
-      updateByLine corrections
-      iast transcoder
-      cleanup taxonomy
+      Character and tag census
+      Markdown and Babylon exports
+      Correction engine
+      Transliteration tables
+      Cleanup classifier
     Outputs
-      eadata and easummary
-      xmltag reports
+      Census reports
       Hugo Markdown
       Babylon files
-      docs cleanup
-      website displays
+      Cleanup proposals
+      Website displays
     Lanes
-      corrections write BACK to csl-orig
-      live site
-      governance - human decision loop
+      Corrections write back
+      Live site
+      Governance loop
 ```
 
-## P3 - Sequence
-
-The order of operations, which no other shape shows; the write-back is a return
-message, so the mutating step is explicit.
+### M2 - Mermaid mindmap + emoji
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant T as sibling trees
-    participant C as COLOGNE tools
-    participant O as outputs
-    participant S as csl-orig
-    participant W as website
-    T->>C: digitizations, pywork XML, local mirror
-    C->>O: char and tag census reports
-    C->>O: Markdown and Babylon exports
-    C->>S: copy_orig.sh writes corrected files back
-    C->>W: transcoder tables via install_local.sh
-    C->>O: cleanup taxonomy proposals
-    Note over O: human_decision loop - nothing moves until a human decides
+mindmap
+  root((COLOGNE))
+    📥 Inputs
+      csl-orig digitizations
+      XML built by pywork
+      Local XML mirror
+    🛠 Tools
+      Character and tag census
+      Markdown and Babylon exports
+      Correction engine
+      Transliteration tables
+      Cleanup classifier
+    📤 Outputs
+      Census reports
+      Hugo Markdown
+      Babylon files
+      Cleanup proposals
+      Website displays
+    🚦 Lanes
+      Corrections write back
+      Live site
+      Governance loop
 ```
 
-## P4 - Flowchart, modern shapes
-
-No boxes-in-boxes: stadium inputs, hexagon tools, cylinder data stores, a thick edge
-for the one mutating write-back and a dashed edge for the governance loop.
+### M3 - Mermaid flowchart + classDef
 
 ```mermaid
-flowchart TD
-    ORIG([csl-orig digitizations])
-    PYW([pywork XML])
-    LOCAL([local XML mirror])
-    EA{{eascii census}}
-    TAG{{xmltag census}}
-    MD{{makemd export}}
-    STAR{{stardict export}}
-    UBL{{updateByLine}}
-    TRANS{{iast transcoder}}
-    TX{{cleanup taxonomy}}
-    EAD[(eadata + easummary)]
-    TAGO[(xmltag reports)]
-    MDO[(Hugo Markdown)]
-    BAB[(Babylon files)]
-    CLEAN[(docs/cleanup)]
-    SITE[(website displays)]
-    ORIG ==> EA
-    ORIG ==> TAG
-    ORIG ==> UBL
-    PYW --> MD
-    LOCAL --> STAR
-    EA --> EAD
-    TAG --> TAGO
-    MD --> MDO
-    STAR --> BAB
-    UBL == copy_orig.sh writes back ==> ORIG
-    TRANS --> SITE
-    TX -. human_decision loop .-> CLEAN
-    classDef input fill:#ddf4ff,stroke:#54aeff,color:#1f2328
-    classDef tool fill:#dafbe1,stroke:#4ac26b,color:#1f2328
-    classDef store fill:#fff8c5,stroke:#d4a72c,color:#1f2328
-    class ORIG,PYW,LOCAL input
-    class EA,TAG,MD,STAR,UBL,TRANS,TX tool
-    class EAD,TAGO,MDO,BAB,CLEAN,SITE store
+flowchart LR
+    R((COLOGNE))
+    R --> I[Inputs]
+    R --> T[Tools]
+    R --> O[Outputs]
+    R --> L[Lanes]
+    I --> I1[csl-orig digitizations]
+    I --> I2[XML built by pywork]
+    I --> I3[Local XML mirror]
+    T --> T1[Character and tag census]
+    T --> T2[Markdown and Babylon exports]
+    T --> T3[Correction engine]
+    T --> T4[Transliteration tables]
+    T --> T5[Cleanup classifier]
+    O --> O1[Census reports]
+    O --> O2[Hugo Markdown]
+    O --> O3[Babylon files]
+    O --> O4[Cleanup proposals]
+    O --> O5[Website displays]
+    L --> L1[Corrections write back]
+    L --> L2[Live site]
+    L --> L3[Governance loop]
+    classDef root fill:#1f2328,stroke:#1f2328,color:#ffffff
+    classDef branch fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+    classDef leaf fill:#f6f8fa,stroke:#d0d7de,color:#1f2328
+    class R root
+    class I,T,O,L branch
+    class I1,I2,I3,T1,T2,T3,T4,T5,O1,O2,O3,O4,O5,L1,L2,L3 leaf
+```
+
+### M6 - ASCII tree
+
+```
+COLOGNE
+├── Inputs
+│   ├── csl-orig digitizations
+│   ├── XML built by pywork
+│   └── Local XML mirror
+├── Tools
+│   ├── Character and tag census
+│   ├── Markdown and Babylon exports
+│   ├── Correction engine
+│   ├── Transliteration tables
+│   └── Cleanup classifier
+├── Outputs
+│   ├── Census reports
+│   ├── Hugo Markdown
+│   ├── Babylon files
+│   ├── Cleanup proposals
+│   └── Website displays
+└── Lanes
+    ├── Corrections write back
+    ├── Live site
+    └── Governance loop
 ```
 
 ---

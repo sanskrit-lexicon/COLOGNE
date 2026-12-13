@@ -1,0 +1,39 @@
+// Mindmap sample as a Graphviz source - rendered twice (twopi radial, dot tree)
+// by docs/figures/prototypes/render.sh. Feed first, figure second.
+digraph cologne {
+  graph [bgcolor="transparent" ranksep="0.7" nodesep="0.22" fontname="Helvetica"];
+  node  [shape=box style="rounded,filled" fontname="Helvetica" fontsize=10
+         fillcolor="#f6f8fa" color="#8c959f" penwidth=1];
+  edge  [color="#8c959f" arrowsize=0.6 penwidth=0.9];
+
+  root [label="COLOGNE" fillcolor="#f6f8fa" penwidth=1.6]
+
+  // branches
+  inputs  [label="Inputs"  fillcolor="#ddf4ff" color="#54aeff"]
+  tools   [label="Tools"   fillcolor="#dafbe1" color="#4ac26b"]
+  outputs [label="Outputs" fillcolor="#fff8c5" color="#d4a72c"]
+  lanes   [label="Lanes"   fillcolor="#ffebe9" color="#ff8182"]
+
+  // leaves
+  orig  [label="csl-orig digitizations"]
+  pyw   [label="XML built by pywork"]
+  local [label="Local XML mirror"]
+  cen   [label="Character and tag census"]
+  exp   [label="Markdown and Babylon exports"]
+  corr  [label="Correction engine"]
+  trans [label="Transliteration tables"]
+  tax   [label="Cleanup classifier"]
+  rep   [label="Census reports"]
+  hugo  [label="Hugo Markdown"]
+  bab   [label="Babylon files"]
+  clean [label="Cleanup proposals"]
+  site  [label="Website displays"]
+  wb    [label="Corrections write back"]
+  live  [label="Live site"]
+  gov   [label="Governance loop"]
+
+  root -> inputs;  inputs -> orig; inputs -> pyw; inputs -> local
+  root -> tools;   tools -> cen; tools -> exp; tools -> corr; tools -> trans; tools -> tax
+  root -> outputs; outputs -> rep; outputs -> hugo; outputs -> bab; outputs -> clean; outputs -> site
+  root -> lanes;   lanes -> wb; lanes -> live; lanes -> gov
+}

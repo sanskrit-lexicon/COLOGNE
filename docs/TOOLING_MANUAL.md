@@ -50,32 +50,63 @@ The add-a-new-dictionary flow (spanning five sibling repos) has
 
 ## Data flow
 
+Where the data comes from and goes. Inputs are sibling repos and trees - none of them
+inside COLOGNE; the one edge that mutates anything is the correction write-back.
+
+```mermaid
+flowchart TD
+    subgraph SIB [Sibling repositories and trees - not in COLOGNE]
+        ORIG["csl-orig: dictionary digitizations"]
+        PYW["XML built by pywork"]
+        LOCAL["Local XML mirror"]
+    end
+    subgraph TOOLS [COLOGNE tools]
+        EA["Character census - eascii"]
+        TAG["XML tag census - xmltag"]
+        MD["Markdown export - makemd"]
+        STAR["Babylon export - stardict"]
+        UBL["Correction engine - updateByLine"]
+        TRANS["Transliteration tables - SLP1 to IAST"]
+        TX["Cleanup classifier - taxonomy"]
+    end
+    subgraph OUT [Outputs]
+        EAD["Character summaries - eadata, easummary"]
+        TAGO["Tag reports - all_xmltags"]
+        MDO["Hugo Markdown pages"]
+        BAB["Babylon and StarDict files"]
+        CLEAN["Cleanup proposals - human decision loop"]
+        SITE["Website displays"]
+    end
+    ORIG --> EA
+    ORIG --> TAG
+    ORIG --> UBL
+    PYW --> MD
+    LOCAL --> STAR
+    EA --> EAD
+    TAG --> TAGO
+    MD --> MDO
+    STAR --> BAB
+    UBL -->|"copy_orig.sh: writes back"| ORIG
+    TRANS --> SITE
+    TX --> CLEAN
+    classDef input fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+    classDef tool fill:#dafbe1,stroke:#4ac26b,color:#1f2328
+    classDef out fill:#fff8c5,stroke:#d4a72c,color:#1f2328
+    class ORIG,PYW,LOCAL input
+    class EA,TAG,MD,STAR,UBL,TRANS,TX tool
+    class EAD,TAGO,MDO,BAB,CLEAN,SITE out
 ```
-                         sibling repos / trees (NOT in COLOGNE)
-        ┌────────────────────────────────────────────────────────────────┐
-        │ csl-orig/v02/<xxx>/<xxx>.txt        (dictionary digitizations) │
-        │ <dictcode>/pywork/<dictcode>.xml    (pywork-built XML)         │
-        │ Cologne_localcopy/<id>/<id>xml/xml/ (local XML mirror)         │
-        └───────┬───────────────────┬──────────────────┬─────────────────┘
-                │                   │                  │
-   eascii/ea.py │      xmltag/xmltag.py     makemd/make_md.py   stardict/make_babylon.py
-   (char census)│      (tag census)         (MD export)         (Babylon export, py2)
-                ▼                   ▼                  ▼                  ▼
-        eadata/ea_xxx.txt    xmltag_xxx.txt     MD/<dict>/*.md     output/<id>.babylon
-        easummary*.tsv       all_xmltags.txt    (Hugo site feed)   (StarDict toolchain)
-                                                                   [silent-translit trap]
-   ────────────────────────────────────────────────────────────────────────────────
-   corrections lane:  enhancements/code/updateByLine.py  OLDFILE + CHGFILE → NEWFILE
-                      eascii/eachanges-degree/: make_change.py → updateByLine.py
-                      → copy_orig.sh  (writes BACK into csl-orig — the mutating step)
-   ────────────────────────────────────────────────────────────────────────────────
-   live-site lane:    iast/slp1_roman.xml + roman_slp1.xml   (source of truth)
-                      → install_local.sh → csl-apidev + csl-websanlexicon transcoder
-                      dirs → the sanskrit-lexicon.uni-koeln.de displays
-   ────────────────────────────────────────────────────────────────────────────────
-   governance lane:   tools/propose_cleanup_taxonomy.py → docs/cleanup/*  (4 files,
-                      human_decision loop; nothing moves until a human decides)
-```
+
+Three lanes worth keeping in mind:
+
+- **Corrections:** `updateByLine.py` takes OLDFILE + CHGFILE → NEWFILE;
+  `eascii/eachanges-degree/make_change.py` builds the change files, and
+  `copy_orig.sh` is the one step that writes back into `csl-orig`.
+- **Live site:** `iast/slp1_roman.xml` + `roman_slp1.xml` are the source of truth →
+  `install_local.sh` → transcoder dirs of `csl-apidev` + `csl-websanlexicon` → the
+  sanskrit-lexicon.uni-koeln.de displays.
+- **Governance:** `tools/propose_cleanup_taxonomy.py` → `docs/cleanup/*` (4 files,
+  `human_decision` loop - nothing moves until a human decides).
 
 ## Environment & prerequisites
 

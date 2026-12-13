@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>COLOGNE - collapsible tree sample</title>
+<style>
+  body { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin: 24px; color: #1f2328; }
+  details { margin-left: 14px; }
+  summary { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+  summary:hover { background: #f6f8fa; }
+  .tree > details { margin-left: 0; }
+  .badge { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .root > summary { font-size: 15px; }
+  .in > summary { color: #0969da; }  .in .badge { background: #54aeff; }
+  .tool > summary { color: #1a7f37; } .tool .badge { background: #4ac26b; }
+  .out > summary { color: #9a6700; }  .out .badge { background: #d4a72c; }
+  .lane > summary { color: #cf222e; } .lane .badge { background: #ff8182; }
+  ul { list-style: none; padding-left: 16px; border-left: 2px solid #d0d7de; margin: 2px 0 6px 8px; }
+  li { padding: 1px 0 1px 6px; }
+</style>
+<div class="tree">
+  <details open class="root">
+    <summary><b>COLOGNE</b></summary>
+    <details open class="in">
+      <summary><span class="badge"></span>Inputs</summary>
+      <ul><li>csl-orig digitizations</li><li>XML built by pywork</li><li>Local XML mirror</li></ul>
+    </details>
+    <details open class="tool">
+      <summary><span class="badge"></span>Tools</summary>
+      <ul>
+        <li>Character and tag census</li>
+        <li>Markdown and Babylon exports</li>
+        <li>Correction engine</li>
+        <li>Transliteration tables</li>
+        <li>Cleanup classifier</li>
+      </ul>
+    </details>
+    <details open class="out">
+      <summary><span class="badge"></span>Outputs</summary>
+      <ul>
+        <li>Census reports</li>
+        <li>Hugo Markdown</li>
+        <li>Babylon files</li>
+        <li>Cleanup proposals</li>
+        <li>Website displays</li>
+      </ul>
+    </details>
+    <details open class="lane">
+      <summary><span class="badge"></span>Lanes</summary>
+      <ul><li>Corrections write back</li><li>Live site</li><li>Governance loop</li></ul>
+    </details>
+  </details>
+</div>
+</html>

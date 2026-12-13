@@ -65,6 +65,19 @@ jobs:
       # without regenerating. Tests: tests/test_gen_readme_toc.py.
       - run: python tools/gen_readme_toc.py --check
 
+  readme-figures:
+    name: README figures in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.11"
+      # docs/figures/repo_activity.csv is the feed; the two SVGs must be its exact
+      # rendering. tools/gen_repo_activity.py --check re-renders from the CSV only,
+      # so a shallow checkout is enough (no git history needed).
+      - run: python tools/gen_repo_activity.py --check
+
   eval-update-by-line:
     name: updateByLine eval gate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

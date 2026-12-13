@@ -2,7 +2,7 @@ _Created: 02-12-2026 · Last updated: 13-12-2026_
 
 # Script Compatibility & Inventory Matrix
 
-Compatibility matrix for every non-archival Python and shell script in `COLOGNE` (50 files total: 8 shared package modules in `cologne_tools/`, 42 executable/support scripts).
+Compatibility matrix for every non-archival Python and shell script in `COLOGNE` (51 files total: 8 shared package modules in `cologne_tools/`, 43 executable/support scripts).
 
 Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`, and `eascii/eachanges-degree/` are frozen under `archive-no-refactor` and indexed in [`docs/ARCHIVAL_WORKSPACES.md`](ARCHIVAL_WORKSPACES.md).
 
@@ -61,6 +61,7 @@ Historical scripts inside `issues/407/`, `issues/issue422/`–`issues/issue438/`
 | [`tools/propose_cleanup_taxonomy.py`](../tools/propose_cleanup_taxonomy.py) | Python 3.9+ | stdlib | Repo tree | `docs/cleanup/*` taxonomy proposals | `active-ops` |
 | [`tools/eval_update_by_line.py`](../tools/eval_update_by_line.py) | Python 3.9+ | stdlib | None (built-in scenario corpus) | Metrics table + optional `--json`, `--gate`, `--check`, `--selftest` | `active-ops` |
 | [`tools/gen_readme_toc.py`](../tools/gen_readme_toc.py) | Python 3.9+ | stdlib | `README.md` | Regenerated TOC block, `--check` exit code | `active-ops` |
+| [`tools/gen_repo_activity.py`](../tools/gen_repo_activity.py) | Python 3.9+ | stdlib, `git` | Git history (or `docs/figures/repo_activity.csv` in `--check`) | Heatmap + trend SVG, CSV feed, `--check` exit code | `active-ops` |
 | [`scripts/changelog_duplicate_bullets.py`](../scripts/changelog_duplicate_bullets.py) | Python 3.9+ | stdlib, `git` (`--staged`/`--ref`) | `CHANGELOG.md` | CI duplicate-bullet check | `repo-governance` |
 | [`scripts/changelog_released_headings.py`](../scripts/changelog_released_headings.py) | Python 3.9+ | stdlib, `git` | `CHANGELOG.md` | CI append-only release-heading check | `repo-governance` |
 

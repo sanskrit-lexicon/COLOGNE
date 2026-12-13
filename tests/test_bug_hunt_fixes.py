@@ -125,9 +125,11 @@ def test_gather_open_tags_name_semantics(tmp_path):
         "<LEND>\n",
         encoding="utf-8",
     )
-    # ``</chg>`` is a closing tag (skipped); ``< foo>`` and ``<>`` keep the
-    # empty name; ``<a/b>`` keeps the inner slash; an unclosed ``<pb`` is not a tag.
-    assert gather_open_tags(str(sample)) == {"chg": 1, "a/b": 1, "": 2}
+    # ``</chg>`` is a closing tag (skipped); ``<a/b>`` keeps the inner slash;
+    # ``< foo>`` and ``<>`` are malformed empty-name tags and are no longer
+    # counted (13-12-2026, docs/specs/PERF_TAG_SCAN.md); an unclosed ``<pb`` is
+    # not a tag.
+    assert gather_open_tags(str(sample)) == {"chg": 1, "a/b": 1}
 
 
 def test_unicode_audit_handles_unnamed_codepoints(tmp_path):

@@ -1,4 +1,4 @@
-_Created: 18-07-2026 · Last updated: 12-12-2026_
+_Created: 18-07-2026 · Last updated: 13-12-2026_
 
 # Changelog
 
@@ -26,6 +26,8 @@ choose to cut a first release.
 - **Machine-readable run records for batch tools** (11-12-2026): new [`cologne_tools/run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/run_record.py) (`from_argv` / `finish` / `emit`) and the `@@RUN_RECORD@@ {json}` convention — one grep-able, parseable JSON line at the end of a run capturing script, args, UTC start, duration, status and per-run stats. Wired into `update` (`updateByLine` engine: `lines_in/lines_out/transactions/by_type`) and `run_summary_cli` (easummary: `dictionaries/outputs`); stdout prose unchanged. `tests/test_run_record.py` pins the record shape end-to-end through the CLI subprocess.
 
 ### Changed
+
+- **Third profiling pass: `gather_open_tags` tag scan** (13-12-2026): the tag regex in [`cologne_tools/xml_tags.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/xml_tags.py) no longer matches closing tags (`<([^ >/][^ >]*)[^>]*>`: the first name character cannot be `/`), roughly halving the matches on PWG, and the self-closing slash is stripped once per distinct tag name instead of once per occurrence. CPU time over all 36 `DEFAULT_DICTLOS` dictionaries: 4.17 s → 3.41 s (1.22×), PWG 1.47×, MW 1.40×, with exact output parity on the full corpus. A `Counter.update` variant was measured and rejected (regresses dictionaries with few tags per line), as was a guard in `iter_entry_lines` (≤1.01× CPU, within noise). Malformed empty-name tags (`<>`, `< foo>`) are no longer counted under the empty key (0 occurrences in the real corpus). Specs and measurements: [`docs/specs/PERF_TAG_SCAN.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/specs/PERF_TAG_SCAN.md) and [`docs/specs/PERF_ENTRY_ITER.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/specs/PERF_ENTRY_ITER.md); [`docs/PERFORMANCE_PROFILE.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/PERFORMANCE_PROFILE.md) verdict updated.
 
 - **`easummary` scans the 36 dictionaries in parallel** (12-12-2026): each dictionary is an independent scan, so `run_summary_cli` in [`cologne_tools/unicode_audit.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/cologne_tools/unicode_audit.py) now dispatches them through a `ProcessPoolExecutor` (`workers` argument; default one process per CPU capped at the dictionary count, `1` = in-process) and both wrappers gained `--jobs N`. `executor.map` preserves input order, so the per-dictionary prints and the TSV columns stay in `DEFAULT_DICTLOS` order regardless of completion order; single-dictionary runs stay in-process. On the 353 MB corpus, best of 3 interleaved on 8 cores: 9.07 s → 3.09 s (2.9×), all four summary TSVs byte-identical; new order-preservation test, 107/107 green.
 

@@ -1,5 +1,7 @@
 """Unit tests for the shared cologne_tools package and wrapper parity."""
 
+import re
+
 from conftest import FIXTURES, load_script
 
 import cologne_tools
@@ -76,6 +78,48 @@ def test_xml_tags_and_chgtag_wrapper(tmp_path):
     assert gather_chg_tags(str(sample)) == ["<chg n='1'>old</chg>"]
     assert chgtag.gather(str(sample)) == ["<chg n='1'>old</chg>"]
     assert count_greek_lang(str(sample)) == (1, 1)
+
+
+def test_gather_open_tags_counts_opening_and_self_closing_only(tmp_path):
+    sample = tmp_path / "tags.txt"
+    sample.write_text(
+        '<L>1 k\n<b n="x">text</b> <pb/> <i>y</i>\n<LEND>\n',
+        encoding="utf-8",
+    )
+    assert gather_open_tags(str(sample)) == {"b": 1, "pb": 1, "i": 1}
+
+
+def test_gather_open_tags_does_not_count_empty_tags(tmp_path):
+    """``<>`` is malformed; the tightened regex no longer counts an empty name."""
+    sample = tmp_path / "empty.txt"
+    sample.write_text("<L>1 k\n<> text\n<LEND>\n", encoding="utf-8")
+    assert gather_open_tags(str(sample)) == {}
+
+
+def _legacy_gather_open_tags(lines):
+    """The pre-13-12-2026 algorithm, kept as a reference oracle for parity."""
+    rx = re.compile(r"<([^ >]*)[^>]*>")
+    counts = {}
+    for line in lines:
+        for tag in rx.findall(line):
+            tag = tag.rstrip("/")
+            if tag.startswith("/"):
+                continue
+            counts[tag] = counts.get(tag, 0) + 1
+    return counts
+
+
+def test_gather_open_tags_matches_legacy_algorithm(tmp_path):
+    body = [
+        '<b n="x">a</b> <pb/> <i>y</i>',
+        '<lang n="greek">α</lang> <chg n=\'1\'>old</chg>',
+        '<a/b> <x y="z/w">text</x> <a//>',
+        '<self-closing-trailing-slash/> text',
+        "no tags here",
+    ]
+    sample = tmp_path / "parity.txt"
+    sample.write_text("\n".join(["<L>1 k", *body, "<LEND>"]) + "\n", encoding="utf-8")
+    assert gather_open_tags(str(sample)) == _legacy_gather_open_tags(body)
 
 
 def test_cologne_tools_transliteration_facade():

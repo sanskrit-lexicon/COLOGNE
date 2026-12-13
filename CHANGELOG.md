@@ -31,6 +31,8 @@ choose to cut a first release.
 
 ### Changed
 
+- **README mindmap and an ASCII data-flow tree in the manual** (13-12-2026): the README's mermaid data flow was replaced by a colour-coded mindmap (`flowchart LR` with `classDef` - a mermaid mindmap cannot carry a palette, GitHub ignores theme overrides) under *Repository layout → At a glance*; [`docs/TOOLING_MANUAL.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md) § Data flow now shows the repo as an ASCII tree instead of a mermaid diagram, keeping the three lane notes. The prototype comparison doc and its sample figures were removed after the pick.
+
 - **Wide heatmap with feed summary** (13-12-2026): the activity heatmap is now 720 px - the trend's canvas - with the legend top-right and a summary panel (total commits, month span, busiest month, mean and active months) filling the width; every number is derived from the same committed CSV. The README trust line and the figures' `n` were refreshed to 311 commits.
 
 - **README data-flow diagram restyled tall** (13-12-2026): the mermaid `flowchart` switched from `LR` to `TD` with colour-coded node classes (inputs / tools / outputs), so it reads top-to-bottom in the README's layout section.

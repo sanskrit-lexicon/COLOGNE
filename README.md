@@ -100,6 +100,42 @@ silently alter the repo's tracked cleanup state.
 | [api/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/api) · [aws/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/aws) · [misc/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/misc) · [xsswork/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/xsswork) | REST-API design spec · S3 manifests · reference artifacts · XSS-hardening notes | 🟡 reference / archival |
 | [issues/](https://github.com/sanskrit-lexicon/COLOGNE/tree/main/issues) | per-issue archival workspaces | ⚪ archival |
 
+### At a glance
+
+The same repo as a mindmap - colour-coded, because a mermaid mindmap's palette belongs to
+GitHub's theme while a flowchart's `classDef` belongs to us:
+
+```mermaid
+flowchart LR
+    R((COLOGNE))
+    R --> I[Inputs]
+    R --> T[Tools]
+    R --> O[Outputs]
+    R --> L[Lanes]
+    I --> I1[csl-orig digitizations]
+    I --> I2[XML built by pywork]
+    I --> I3[Local XML mirror]
+    T --> T1[Character and tag census]
+    T --> T2[Markdown and Babylon exports]
+    T --> T3[Correction engine]
+    T --> T4[Transliteration tables]
+    T --> T5[Cleanup classifier]
+    O --> O1[Census reports]
+    O --> O2[Hugo Markdown]
+    O --> O3[Babylon files]
+    O --> O4[Cleanup proposals]
+    O --> O5[Website displays]
+    L --> L1[Corrections write back]
+    L --> L2[Live site]
+    L --> L3[Governance loop]
+    classDef root fill:#1f2328,stroke:#1f2328,color:#ffffff
+    classDef branch fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+    classDef leaf fill:#f6f8fa,stroke:#d0d7de,color:#1f2328
+    class R root
+    class I,T,O,L branch
+    class I1,I2,I3,T1,T2,T3,T4,T5,O1,O2,O3,O4,O5,L1,L2,L3 leaf
+```
+
 The full per-directory walkthrough - cheat-sheet, data flow, exact commands, status
 verdicts - is in the [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
 

@@ -53,48 +53,14 @@ The add-a-new-dictionary flow (spanning five sibling repos) has
 Where the data comes from and goes. Inputs are sibling repos and trees - none of them
 inside COLOGNE; the one edge that mutates anything is the correction write-back.
 
-```mermaid
-flowchart TD
-    subgraph SIB [Sibling repositories and trees - not in COLOGNE]
-        ORIG["csl-orig: dictionary digitizations"]
-        PYW["XML built by pywork"]
-        LOCAL["Local XML mirror"]
-    end
-    subgraph TOOLS [COLOGNE tools]
-        EA["Character census - eascii"]
-        TAG["XML tag census - xmltag"]
-        MD["Markdown export - makemd"]
-        STAR["Babylon export - stardict"]
-        UBL["Correction engine - updateByLine"]
-        TRANS["Transliteration tables - SLP1 to IAST"]
-        TX["Cleanup classifier - taxonomy"]
-    end
-    subgraph OUT [Outputs]
-        EAD["Character summaries - eadata, easummary"]
-        TAGO["Tag reports - all_xmltags"]
-        MDO["Hugo Markdown pages"]
-        BAB["Babylon and StarDict files"]
-        CLEAN["Cleanup proposals - human decision loop"]
-        SITE["Website displays"]
-    end
-    ORIG --> EA
-    ORIG --> TAG
-    ORIG --> UBL
-    PYW --> MD
-    LOCAL --> STAR
-    EA --> EAD
-    TAG --> TAGO
-    MD --> MDO
-    STAR --> BAB
-    UBL -->|"copy_orig.sh: writes back"| ORIG
-    TRANS --> SITE
-    TX --> CLEAN
-    classDef input fill:#ddf4ff,stroke:#54aeff,color:#1f2328
-    classDef tool fill:#dafbe1,stroke:#4ac26b,color:#1f2328
-    classDef out fill:#fff8c5,stroke:#d4a72c,color:#1f2328
-    class ORIG,PYW,LOCAL input
-    class EA,TAG,MD,STAR,UBL,TRANS,TX tool
-    class EAD,TAGO,MDO,BAB,CLEAN,SITE out
+```
+COLOGNE
+├── Inputs            csl-orig digitizations · XML built by pywork · Local XML mirror
+├── Tools             character and tag census · Markdown and Babylon exports
+│                     correction engine · transliteration tables · cleanup classifier
+├── Outputs           census reports · Hugo Markdown · Babylon files
+│                     cleanup proposals · website displays
+└── Lanes             corrections write back · live site · governance loop
 ```
 
 Three lanes worth keeping in mind:

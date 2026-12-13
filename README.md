@@ -102,6 +102,49 @@ silently alter the repo's tracked cleanup state.
 The full per-directory walkthrough - cheat-sheet, data flow, exact commands, status
 verdicts - is in the [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md).
 
+### Data flow
+
+Where the data comes from and goes - a mermaid port of the operator manual's ASCII
+flow (inputs are sibling repos/trees, none of them inside COLOGNE):
+
+```mermaid
+flowchart LR
+    subgraph SIB [sibling repos / trees - NOT in COLOGNE]
+        ORIG["csl-orig/v02/xxx/xxx.txt<br/>dictionary digitizations"]
+        PYW["dictcode/pywork/dictcode.xml<br/>pywork-built XML"]
+        LOCAL["Cologne_localcopy/id/idxml/xml/<br/>local XML mirror"]
+    end
+    subgraph TOOLS [COLOGNE tools]
+        EA["eascii/ea.py<br/>character census"]
+        TAG["xmltag/xmltag.py<br/>tag census"]
+        MD["makemd/make_md.py<br/>Markdown export"]
+        STAR["stardict/make_babylon.py<br/>Babylon export - py2"]
+        UBL["enhancements/code/updateByLine.py<br/>correction engine"]
+        TRANS["iast/slp1_roman.xml<br/>transcode source of truth"]
+        TX["tools/propose_cleanup_taxonomy.py<br/>cleanup classifier"]
+    end
+    subgraph OUT [outputs]
+        EAD["eadata/ea_xxx.txt<br/>easummary*.tsv"]
+        TAGO["xmltag_xxx.txt<br/>all_xmltags.txt"]
+        MDO["MD/dict/*.md<br/>Hugo site feed"]
+        STARO["output/id.babylon<br/>StarDict toolchain"]
+        CLEAN["docs/cleanup/*<br/>human_decision loop"]
+        SITE["sanskrit-lexicon.uni-koeln.de<br/>displays"]
+    end
+    ORIG --> EA
+    ORIG --> TAG
+    ORIG --> UBL
+    PYW --> MD
+    LOCAL --> STAR
+    EA --> EAD
+    TAG --> TAGO
+    MD --> MDO
+    STAR --> STARO
+    UBL -->|"copy_orig.sh: the mutating step"| ORIG
+    TRANS --> SITE
+    TX --> CLEAN
+```
+
 ## Documentation map
 
 The [operator manual](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/TOOLING_MANUAL.md)

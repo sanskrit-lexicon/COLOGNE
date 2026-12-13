@@ -133,24 +133,45 @@ def _style(extra: str = "") -> str:
 
 
 def render_heatmap(counter: Counter, months: list[str]) -> str:
+    """720 px wide - the same canvas as the trend - with the legend and the
+    feed's summary stats filling the right half instead of empty margin."""
     years = sorted({int(m[:4]) for m in months})
-    width = LEFT_LABEL + 12 * (CELL + GAP) - GAP + 10
-    legend_y = TOP_LABEL + len(years) * (CELL + GAP) + 14
-    height = legend_y + 26
+    width = 720
+    top = 30
+    grid_w = 12 * (CELL + GAP) - GAP
+    grid_h = len(years) * (CELL + GAP) - GAP
+    height = top + grid_h + 12
+    total = sum(counter.get(m, 0) for m in months)
+    active = sum(1 for m in months if counter.get(m, 0))
+    busiest = max(months, key=lambda m: counter.get(m, 0))
+    mean = total / len(months) if months else 0.0
+
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" '
         f'aria-label="COLOGNE commits per month, {years[0]}-{years[-1]}">',
         "<title>COLOGNE commits per month by year</title>",
         _style(),
-        f'<text class="title" x="10" y="12">COLOGNE commits per month</text>',
+        '<text class="title" x="10" y="14">COLOGNE commits per month</text>',
     ]
+    # legend, top right: Less [ramp] More, binning rule under it
+    swatch_w = 5 * (CELL + GAP) - GAP
+    more_x = width - 10
+    swatch_x = more_x - 30 - swatch_w
+    less_x = swatch_x - 6
+    parts.append(f'<text x="{less_x}" y="19" text-anchor="end">Less</text>')
+    for lvl in range(5):
+        parts.append(
+            f'<rect class="l{lvl}" x="{swatch_x + lvl * (CELL + GAP)}" y="7" width="{CELL}" height="{CELL}" rx="2"/>'
+        )
+    parts.append(f'<text x="{more_x}" y="19" text-anchor="end">More</text>')
+    parts.append(f'<text x="{more_x}" y="36" text-anchor="end">bins: 0 · 1-2 · 3-5 · 6-10 · 11+</text>')
     for col, label in enumerate(MONTH_LABELS):
         if col % 2 == 0:
             x = LEFT_LABEL + col * (CELL + GAP) + CELL // 2
-            parts.append(f'<text x="{x}" y="{TOP_LABEL + 10}" text-anchor="middle">{label}</text>')
+            parts.append(f'<text x="{x}" y="{top + 10}" text-anchor="middle">{label}</text>')
     for row, year in enumerate(years):
-        y = TOP_LABEL + 14 + row * (CELL + GAP)
+        y = top + 14 + row * (CELL + GAP)
         parts.append(f'<text x="{LEFT_LABEL - 6}" y="{y + 11}" text-anchor="end">{year}</text>')
         for col in range(12):
             month = f"{year:04d}-{col + 1:02d}"
@@ -160,16 +181,19 @@ def render_heatmap(counter: Counter, months: list[str]) -> str:
                 f'<rect class="cell l{level(count)}" x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="2">'
                 f"<title>{month}: {count} commits</title></rect>"
             )
-    # legend: Less [0 1 2 3 4] More + the binning rule
-    lx = LEFT_LABEL
-    parts.append(f'<text x="{lx}" y="{legend_y + 10}">Less</text>')
-    lx += 30
-    for lvl in range(5):
-        parts.append(f'<rect class="l{lvl}" x="{lx}" y="{legend_y}" width="{CELL}" height="{CELL}" rx="2"/>')
-        lx += CELL + GAP
-    parts.append(f'<text x="{lx + 2}" y="{legend_y + 10}">More</text>')
-    lx += 44
-    parts.append(f'<text x="{lx}" y="{legend_y + 10}">bins: 0 · 1-2 · 3-5 · 6-10 · 11+</text>')
+    # summary panel: every number derived from the same feed
+    px = LEFT_LABEL + grid_w + 28
+    py = top + 26
+    stats = [
+        (f"{total} commits", "title"),
+        (f"{len(months)} months · {months[0]} to {months[-1]}", ""),
+        (f"busiest {busiest}: {counter.get(busiest, 0)} commits", ""),
+        (f"mean {mean:.1f} / month · {active} active months", ""),
+    ]
+    for line, cls in stats:
+        attr = f' class="{cls}"' if cls else ""
+        parts.append(f'<text{attr} x="{px}" y="{py}">{line}</text>')
+        py += 22 if cls else 18
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 

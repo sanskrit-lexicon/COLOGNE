@@ -158,7 +158,7 @@ flowchart TD
 
 ![Cumulative commits, 2014-2026](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity_trend.svg?raw=true)
 
-_Figures: source is the git history of `main` (n = 309 commits, 2014-01-14 → 2026-12-13), rendered as committed SVG by [`tools/gen_repo_activity.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/gen_repo_activity.py) from the data table [`docs/figures/repo_activity.csv`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity.csv); heatmap bins 0 · 1-2 · 3-5 · 6-10 · 11+ commits per month. Refresh after merges with `python tools/gen_repo_activity.py`; CI (`readme-figures`) refuses an SVG that disagrees with the committed CSV._
+_Figures: source is the git history of `main` (n = 311 commits at the last refresh, 2014-01-14 → 2026-12-13), rendered as committed SVG by [`tools/gen_repo_activity.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/gen_repo_activity.py) from the data table [`docs/figures/repo_activity.csv`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity.csv); heatmap bins 0 · 1-2 · 3-5 · 6-10 · 11+ commits per month. Refresh after merges with `python tools/gen_repo_activity.py`; CI (`readme-figures`) refuses an SVG that disagrees with the committed CSV._
 
 ## Documentation map
 

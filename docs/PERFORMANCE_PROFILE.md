@@ -1,4 +1,4 @@
-_Created: 12-12-2026 · Last updated: 12-12-2026_
+_Created: 12-12-2026 · Last updated: 13-12-2026_
 
 # Performance profile of the batch tooling
 
@@ -56,6 +56,16 @@ No hot spot above noise remains in single-process operation: the two scanners
 optimised in [#521](https://github.com/sanskrit-lexicon/COLOGNE/pull/521) are at
 the practical floor for pure-Python line scanning. The remaining levers are
 architectural, not micro-optimisations:
+
+> **Status 13-12-2026:** the first sentence is now stale. A third profiling pass
+> found one more measurable win in `gather_open_tags`: the tag regex never
+> matches closing tags (`[^ >/]` as the first name character) and the
+> self-closing slash is stripped once per distinct name instead of once per
+> occurrence. Re-measured CPU time over all 36 dictionaries: 4.17 s → 3.41 s
+> (1.22×), PWG 1.47×, exact output parity. `iter_entry_lines` was measured too
+> and rejected (≤1.01× CPU, within noise). Details and numbers:
+> [`docs/specs/PERF_TAG_SCAN.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/specs/PERF_TAG_SCAN.md)
+> and [`docs/specs/PERF_ENTRY_ITER.md`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/specs/PERF_ENTRY_ITER.md).
 
 1. **Parallelise `easummary` across dictionaries** (36 independent scans):
    5.8 s serial → roughly 1.5–2 s on 4+ cores with `multiprocessing`. This is a

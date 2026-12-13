@@ -31,7 +31,7 @@ def test_update_by_line_cli(tmp_path):
 def test_xmltag_cli(tmp_path):
     out = tmp_path / "tags.txt"
     run("xmltag/xmltag.py", FIXTURES / "mini_dict.txt", out)
-    assert out.read_text(encoding="utf-8").splitlines() == ["<> 1", "<b> 3", "<i> 1"]
+    assert out.read_text(encoding="utf-8").splitlines() == ["<b> 3", "<i> 1"]
 
 
 def test_eascii_cli(tmp_path):

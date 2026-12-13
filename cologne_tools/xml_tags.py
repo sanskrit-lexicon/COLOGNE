@@ -5,9 +5,11 @@ import re
 from cologne_tools.entries import iter_entry_lines
 
 # Capture the tag name directly: the name ends at the first space (attributes)
-# or `>`, and `[^>]*>` consumes the rest of the tag. One regex pass replaces a
-# per-match group() + attribute sub over the ~2.5M tags in PWG.
-_TAG_RX = re.compile(r"<([^ >]*)[^>]*>")
+# or `>`, and `[^>]*>` consumes the rest of the tag. The first character cannot
+# be a space or `/`, so closing tags (</b>) never match: on PWG that halves the
+# ~2.5M matches of the previous pattern. One regex pass replaces a per-match
+# group() + attribute sub.
+_TAG_RX = re.compile(r"<([^ >/][^ >]*)[^>]*>")
 _CHG_RX = re.compile(r"<chg.*?</chg>")
 _GREEK_RX = re.compile(r'<lang n="greek">.*?</lang>')
 
@@ -20,13 +22,16 @@ def gather_open_tags(filein):
     with open(filein, encoding="utf-8") as handle:
         for line in iter_entry_lines(handle):
             for tag in tag_rx_findall(line):
-                # Strip the self-closing slash: <pb/> -> pb. Attributes never
-                # reach the name: the regex capture stops at the first space.
-                tag = tag.rstrip("/")
-                if tag.startswith("/"):
-                    continue
                 counts[tag] = dict_get(tag, 0) + 1
-    return counts
+    # Strip the self-closing slash (<pb/> -> pb) once per distinct tag name
+    # instead of once per occurrence: PWG has ~1.3M tags but a few dozen names.
+    # Attributes never reach the name: the regex capture stops at the first
+    # space, and closing tags never match.
+    normalized = {}
+    for tag, count in counts.items():
+        tag = tag.rstrip("/")
+        normalized[tag] = normalized.get(tag, 0) + count
+    return normalized
 
 
 def gather_chg_tags(filein):

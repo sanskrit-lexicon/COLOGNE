@@ -28,6 +28,7 @@ anything is moved or deleted. Nothing is auto-deleted by this workflow.
 - [Overview](#overview)
 - [Quick start](#quick-start)
 - [Repository layout](#repository-layout)
+- [Repository activity](#repository-activity)
 - [Documentation map](#documentation-map)
 - [Issues and tracker](#issues-and-tracker)
 - [Correcting dictionary source text](#correcting-dictionary-source-text)
@@ -108,8 +109,8 @@ Where the data comes from and goes - a mermaid port of the operator manual's ASC
 flow (inputs are sibling repos/trees, none of them inside COLOGNE):
 
 ```mermaid
-flowchart LR
-    subgraph SIB [sibling repos / trees - NOT in COLOGNE]
+flowchart TD
+    subgraph SIB [sibling repos / trees - not in COLOGNE]
         ORIG["csl-orig/v02/xxx/xxx.txt<br/>dictionary digitizations"]
         PYW["dictcode/pywork/dictcode.xml<br/>pywork-built XML"]
         LOCAL["Cologne_localcopy/id/idxml/xml/<br/>local XML mirror"]
@@ -143,7 +144,21 @@ flowchart LR
     UBL -->|"copy_orig.sh: the mutating step"| ORIG
     TRANS --> SITE
     TX --> CLEAN
+    classDef input fill:#ddf4ff,stroke:#54aeff,color:#1f2328
+    classDef tool fill:#dafbe1,stroke:#4ac26b,color:#1f2328
+    classDef out fill:#fff8c5,stroke:#d4a72c,color:#1f2328
+    class ORIG,PYW,LOCAL input
+    class EA,TAG,MD,STAR,UBL,TRANS,TX tool
+    class EAD,TAGO,MDO,STARO,CLEAN,SITE out
 ```
+
+## Repository activity
+
+![Commits per month by year, 2014-2026](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity_heatmap.svg?raw=true)
+
+![Cumulative commits, 2014-2026](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity_trend.svg?raw=true)
+
+_Figures: source is the git history of `main` (n = 309 commits, 2014-01-14 → 2026-12-13), rendered as committed SVG by [`tools/gen_repo_activity.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/gen_repo_activity.py) from the data table [`docs/figures/repo_activity.csv`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity.csv); heatmap bins 0 · 1-2 · 3-5 · 6-10 · 11+ commits per month. Refresh after merges with `python tools/gen_repo_activity.py`; CI (`readme-figures`) refuses an SVG that disagrees with the committed CSV._
 
 ## Documentation map
 

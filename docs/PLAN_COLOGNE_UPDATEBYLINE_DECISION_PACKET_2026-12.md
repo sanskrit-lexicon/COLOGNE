@@ -33,7 +33,7 @@ the docs surface is actively maintained. Landing is PR-only to
 
 | Handoff slug | Model tier | Deliverable |
 |---|---|---|
-| `cologne-updatebyline-decision-packet` | DeepSeek (medium, retiered from GLM at mint 14-12-2026 — GLM lane DEAD) | C-F1/C-F2 packet for #520 (six questions, options + consequences + recommendation each), #497 host-asks triage, bounded #455 meta-docs pass |
+| `cologne-updatebyline-decision-packet` | GLM (medium, glm-5.4 — re-tiered back by MG ruling 14-12-2026) | C-F1/C-F2 packet for #520 (six questions, options + consequences + recommendation each), #497 host-asks triage, bounded #455 meta-docs pass |
 | `cologne-run-record-duration-fix` | DeepSeek (medium) | C-F3: start the run clock before the work in the `changes.update`/`update_combined` paths so `duration_sec` covers the run; timing test |
 
 Later waves (not minted by this batch): implementing the ruled `updateByLine`

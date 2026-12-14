@@ -1,4 +1,4 @@
-_Created: 18-07-2026 · Last updated: 13-12-2026_
+_Created: 18-07-2026 · Last updated: 14-12-2026_
 
 # Changelog
 
@@ -8,7 +8,9 @@ version tags to date; entries accumulate under Unreleased until the maintainers
 choose to cut a first release.
 
 ## [Unreleased]
+<!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+## [0.1.1] - 2026-12-14
 ### Added
 
 - **Commit-activity figures for the README** (13-12-2026): new [`tools/gen_repo_activity.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tools/gen_repo_activity.py) renders two committed SVGs from the repo's git history - a year × month heatmap (GitHub's green ramp, bins 0 · 1-2 · 3-5 · 6-10 · 11+) and a cumulative-commit trend - plus the data table [`docs/figures/repo_activity.csv`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/figures/repo_activity.csv) as the feed. `--check` re-renders from the committed CSV and refuses any SVG that disagrees with it (the `readme-figures` CI job), and [`tests/test_gen_repo_activity.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_gen_repo_activity.py) pins the bins, the gap rule and the repo figures' freshness.

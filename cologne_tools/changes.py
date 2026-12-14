@@ -110,6 +110,7 @@ def update(filein, changein, fileout):
     """Apply validated ``changein`` transactions to ``filein`` and write ``fileout``."""
     from cologne_tools.run_record import emit, finish, from_argv
 
+    # Run clock starts here, BEFORE the work, so duration_sec covers the run.
     record = from_argv("updateByLine", (filein, changein, fileout))
     changes = init_changein(changein)
     # newline="" keeps every record's exact terminator. CDSL sources are byte-
@@ -236,6 +237,7 @@ def update_combined(filein, changeins, fileout):
     """
     from cologne_tools.run_record import emit, finish, from_argv
 
+    # Run clock starts here, BEFORE the work, so duration_sec covers the run.
     record = from_argv("updateByLine", (filein, *changeins, fileout))
     recs, endings = _read_records(filein)
     default_ending = _dominant_ending(endings)
@@ -267,9 +269,9 @@ def update_combined(filein, changeins, fileout):
         if counter.get(code):
             print(counter[code], "of type", code)
 
-    from cologne_tools.run_record import emit, finish, from_argv
-
-    record = from_argv("updateByLine", (filein, *changeins, fileout))
+    # Finish the record stamped before the work: finish() measures duration_sec
+    # from its _t0, so rebuilding the record here would restart the clock after
+    # the run and under-report it (tests/test_run_record.py pins both paths).
     record = finish(
         record,
         "ok",

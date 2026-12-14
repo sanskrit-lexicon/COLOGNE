@@ -1,4 +1,4 @@
-_Created: 12-12-2026 · Last updated: 13-12-2026_
+_Created: 12-12-2026 · Last updated: 15-12-2026_
 
 # Performance profile of the batch tooling
 
@@ -96,5 +96,11 @@ and all three batch entry points (`update`, `update_combined`,
 records wall-seconds that match `/usr/bin/time` (11.744 s recorded vs 11.88 s
 real), and two regression tests pin it
 ([`tests/test_run_record.py`](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/tests/test_run_record.py)).
+
+> **Correction 15-12-2026 ([#539](https://github.com/sanskrit-lexicon/COLOGNE/pull/539)):** the fix above covered
+> `update` and `run_summary_cli`, but `update_combined` kept a *trailing* `from_argv`
+> after its work, so the `--extra-changes` path still rebuilt its record at the end
+> (`duration_sec` ≈ 0). Removed; a per-path timing test (slow first/last work step on
+> `update` and `update_combined`) now pins both paths.
 
 _Dr. Mārcis Gasūns_

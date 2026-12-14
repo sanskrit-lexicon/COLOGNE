@@ -7,7 +7,7 @@ _Dr. Mārcis Gasūns_
 Companion to
 [PLAN_COLOGNE_UPDATEBYLINE_DECISION_PACKET_2026-12.md](https://github.com/sanskrit-lexicon/COLOGNE/blob/main/docs/PLAN_COLOGNE_UPDATEBYLINE_DECISION_PACKET_2026-12.md).
 
-## W1a — decision packet + triage + meta-docs (DeepSeek, medium — retiered from GLM at mint)
+## W1a — decision packet + triage + meta-docs (GLM, medium (glm-5.4) — re-tiered back 14-12-2026)
 
 1. Read #520's six semantics questions against the current `updateByLine`
    code paths (including the multi change-file mode) and the `csl-corrections`

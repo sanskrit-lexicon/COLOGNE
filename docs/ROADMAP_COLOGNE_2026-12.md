@@ -1,6 +1,6 @@
 # ROADMAP — COLOGNE (2026-12 window)
 
-_Created: 14-12-2026 · Last updated: 14-12-2026_
+_Created: 14-12-2026 · Last updated: 15-12-2026_
 
 _Dr. Mārcis Gasūns_
 
@@ -11,7 +11,7 @@ Landing route: PR only to `sanskrit-lexicon/COLOGNE` — a human merges.
 | Wave | Content | Gate / trigger | State |
 |---|---|---|---|
 | W1a | `updateByLine` decision packet for #520 + #497 host-asks triage + bounded #455 meta-docs pass (C-F1, C-F2) | queued handoff launched by a human | 🟡 queued |
-| W1b | `@@RUN_RECORD@@` `duration_sec` fix + timing test (C-F3) | queued handoff launched by a human | 🟡 queued |
+| W1b | `@@RUN_RECORD@@` `duration_sec` fix + timing test (C-F3) | queued handoff launched by a human | 🟦 delivered 15-12-2026 ([#539](https://github.com/sanskrit-lexicon/COLOGNE/pull/539)) |
 | W2 | Implement the ruled `updateByLine` semantics | packet ruled by MG or the Cologne hosts | ⏸ not minted |
 
 Background facts the roadmap assumes (measured December 2026, see

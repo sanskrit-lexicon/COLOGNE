@@ -14,12 +14,26 @@ name: Changelog lint
 # Deployed by Uprava/tools/cologne_batch_deploy.py (changelog-dupe-guard).
 # Both scripts are copies of github-spine/changelog_guard/ —
 # edit them there and re-run the deploy; do not fork them per repo.
+#
+# 22-12-2026 (billing window): hosted ubuntu-latest never starts on PRIVATE
+# repos (no hosted minutes — the job stays red before it even begins; MG
+# ruling: gates go self-hosted, ZD3 pattern). The runner is per-repo
+# selectable with the same mechanism secret-scan.yml uses (H8839): a repo with
+# a self-hosted runner sets the CHANGELOG_LINT_RUNNER repository variable to a
+# JSON label array, e.g.
+#   gh variable set CHANGELOG_LINT_RUNNER --body '["self-hosted","Windows","X64","msi-manual"]'
+# and the next deploy of this template resolves to that runner (the yml ships
+# verbatim); every other repo keeps ubuntu-latest (free there). Set the
+# variable only AFTER this generation is on the default branch: the previously
+# shipped generation ran setup-python unconditionally, which on a self-hosted
+# Windows box UNINSTALLS the user's per-user Python (H8841) — guarded
+# Linux-only below.
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -28,27 +42,34 @@ permissions:
 jobs:
   changelog-duplicate-bullets:
     name: Changelog — no duplicated entries
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CHANGELOG_LINT_RUNNER || '["ubuntu-latest"]') }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      # Windows self-hosted: never — H8841 (a per-machine install of the same
+      # CPython product code uninstalls the user's per-user Python). Windows and
+      # Mac run the machine's own python, as spine's self-hosted workflows do.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        if: runner.os == 'Linux'
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - run: python scripts/changelog_duplicate_bullets.py
 
   changelog-released-headings:
     name: Changelog — released headings are append-only
-    runs-on: ubuntu-latest
+    # Same per-repo runner selection as the job above (CHANGELOG_LINT_RUNNER).
+    runs-on: ${{ fromJSON(vars.CHANGELOG_LINT_RUNNER || '["ubuntu-latest"]') }}
     steps:
       # fetch-depth: 0 is load-bearing here, unlike the job above: a deletion is
       # invisible in a single file state and can only be found by comparing two
       # revisions, so the default depth-1 checkout would make this a no-op.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      # Linux-only for the H8841 reason documented on the first job.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        if: runner.os == 'Linux'
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       # On a pull request the script reads GITHUB_BASE_REF and compares against
       # the target branch. On a push it needs the tip BEFORE the push — comparing
       # the pushed state against its own HEAD would never fire — so

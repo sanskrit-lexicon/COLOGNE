@@ -141,9 +141,9 @@ def git_show(repo_root, spec):
     """Content of `spec` (e.g. `HEAD:CHANGELOG.md`), or None if unavailable."""
     try:
         res = subprocess.run(['git', 'show', spec], cwd=repo_root,  # noqa: S603, S607 (fixed argv, no shell)
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30)
-    except Exception:
+                             check=False, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001 — git missing/broken = fail open (caller prints the skip)
         return None
     return res.stdout if res.returncode == 0 else None
 
@@ -159,10 +159,10 @@ def find_removed(base_text, head_text, allowlist=()):
 
 def repo_root_of(start):
     try:
-        res = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=start,  # noqa: S603, S607 (fixed argv, no shell)
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30)
-    except Exception:
+        res = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=start,  # noqa: S607 (fixed argv, no shell)
+                             check=False, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001 — git missing/broken = fail open (caller falls back to its own dir)
         return None
     return res.stdout.strip() if res.returncode == 0 else None
 
@@ -184,9 +184,9 @@ def fork_point(repo_root, base):
     """
     try:
         res = subprocess.run(['git', 'merge-base', base, 'HEAD'], cwd=repo_root,  # noqa: S603, S607 (fixed argv, no shell)
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30)
-    except Exception:
+                             check=False, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001 — unresolvable base keeps the literal base (fail open)
         return None
     out = res.stdout.strip()
     return out if res.returncode == 0 and out else None
@@ -227,11 +227,11 @@ def main():
     name = next((n for n in CHANGELOG_NAMES
                  if os.path.isfile(os.path.join(repo, n))), None)
     if name is None:
-        print('no changelog found in {0} — nothing to check'.format(repo))
+        print(f'no changelog found in {repo} — nothing to check')
         return 0
 
     if os.environ.get(ALLOW_ENV):
-        print('{0}: skipped — {1} set'.format(name, ALLOW_ENV))
+        print(f'{name}: skipped — {ALLOW_ENV} set')
         return 0
 
     given = base
@@ -242,22 +242,22 @@ def main():
             # literal base: the pre-fix behaviour, never a silent skip.
             base = fork
     label = (given if base == given
-             else '{0} (fork point {1})'.format(given, base[:12]))
+             else f'{given} (fork point {base[:12]})')
 
-    base_text = git_show(repo, '{0}:{1}'.format(base, name))
+    base_text = git_show(repo, f'{base}:{name}')
     if base_text is None:
         # Shallow clone, initial commit, or the changelog is new in this
         # revision. Nothing to compare is not the same as nothing deleted.
-        msg = ('{0}: no base copy at {1} (shallow clone, initial commit, or '
-               'newly added) — nothing to compare'.format(name, base))
+        msg = (f'{name}: no base copy at {base} (shallow clone, initial commit, or '
+               'newly added) — nothing to compare')
         print(json.dumps({'file': name, 'base': base, 'skipped': msg},
                          ensure_ascii=False, indent=2) if as_json else msg)
         return 0
 
     if staged:
-        head_text = git_show(repo, ':{0}'.format(name))
+        head_text = git_show(repo, f':{name}')
         if head_text is None:
-            print('{0}: not staged — nothing to check'.format(name))
+            print(f'{name}: not staged — nothing to check')
             return 0
     else:
         with open(os.path.join(repo, name), encoding='utf-8') as fh:
@@ -271,8 +271,7 @@ def main():
                               'unchanged': True, 'removed': []},
                              ensure_ascii=False, indent=2))
         else:
-            print('{0}: unchanged vs {1} — no released heading removed'
-                  .format(name, label))
+            print(f'{name}: unchanged vs {label} — no released heading removed')
         return 0
 
     removed = find_removed(base_text, head_text, load_allowlist(repo))
@@ -285,31 +284,31 @@ def main():
         return 1 if removed else 0
 
     if not removed:
-        print('{0}: no released heading removed (vs {1})'.format(name, label))
+        print(f'{name}: no released heading removed (vs {label})')
         return 0
 
-    print('')
-    print('{0}: {1} released heading(s) present at {2} are GONE:'
-          .format(name, len(removed), label))
-    print('')
+    print()
+    print(f'{name}: {len(removed)} released heading(s) present at {label} '
+          'are GONE:')
+    print()
     for v, n in removed:
-        print('  [{0}]   (was {1}:{2} line {3})'.format(v, base, name, n))
-    print('')
+        print(f'  [{v}]   (was {base}:{name} line {n})')
+    print()
     print('A released section is a historical record — once a version ships, its')
     print('entry can never legitimately stop having happened. The usual cause is')
     print('an edit written off a stale base that silently drops sections added')
     print('by a concurrent session (Uprava 10f3d731, 03-08-2026: deleted')
     print('## [0.190.8] after that version was already tagged and released).')
-    print('')
+    print()
     print('Recover the section rather than re-typing it:')
-    print('    git log --oneline -- {0}      # the commit before the deletion'.format(name))
-    print('    git show <sha>:{0}            # read the section back out'.format(name))
-    print('')
+    print(f'    git log --oneline -- {name}      # the commit before the deletion')
+    print(f'    git show <sha>:{name}            # read the section back out')
+    print()
     print('If the removal is genuinely intended (a version cut in error, a full')
     print('restructure), record it instead of silencing it:')
-    print('    echo "<version>" >> {0}'.format(ALLOW_FILE))
-    print('    {0}=1 <your command>'.format(ALLOW_ENV))
-    print('')
+    print(f'    echo "<version>" >> {ALLOW_FILE}')
+    print(f'    {ALLOW_ENV}=1 <your command>')
+    print()
     return 1
 
 

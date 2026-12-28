@@ -5,11 +5,17 @@ name: Changelog lint
 # bullet across 52 sections in one commit, unreviewably — every copy was
 # byte-identical to the legitimate one, so no section read as wrong.
 #
-# The second job guards the opposite failure: Uprava 10f3d731 (03-08-2026) wrote
+# The second step guards the opposite failure: Uprava 10f3d731 (03-08-2026) wrote
 # off a stale base and DELETED the `## [0.190.8]` section after that version was
 # already tagged and released, leaving a published release its own changelog did
 # not document. A missing section reads as perfectly consistent to any
 # single-file check, so it can only be seen against history.
+#
+# Both checks run inside ONE job and ONE `fetch-depth: 0` checkout (cuts VM
+# spin-up in half). LOCKSTEP NOTE: merging the previous two jobs replaces the
+# required status check contexts `Changelog — no duplicated entries` and
+# `Changelog — released headings are append-only` with `Changelog lint`.
+# Update branch protection on each repo in lockstep when deploying this file.
 #
 # Deployed by Uprava/tools/cologne_batch_deploy.py (changelog-dupe-guard).
 # Both scripts are copies of github-spine/changelog_guard/ —
@@ -39,12 +45,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: changelog-lint-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  changelog-duplicate-bullets:
-    name: Changelog — no duplicated entries
+  changelog-lint:
+    name: Changelog lint
     runs-on: ${{ fromJSON(vars.CHANGELOG_LINT_RUNNER || '["ubuntu-latest"]') }}
     steps:
+      # fetch-depth: 0 is load-bearing for the released-headings check: a deletion
+      # is invisible in a single file state and can only be found by comparing two
+      # revisions, so the default depth-1 checkout would make it a no-op.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
       # Windows self-hosted: never — H8841 (a per-machine install of the same
       # CPython product code uninstalls the user's per-user Python). Windows and
       # Mac run the machine's own python, as spine's self-hosted workflows do.
@@ -52,29 +67,16 @@ jobs:
         if: runner.os == 'Linux'
         with:
           python-version: "3.12"
-      - run: python scripts/changelog_duplicate_bullets.py
-
-  changelog-released-headings:
-    name: Changelog — released headings are append-only
-    # Same per-repo runner selection as the job above (CHANGELOG_LINT_RUNNER).
-    runs-on: ${{ fromJSON(vars.CHANGELOG_LINT_RUNNER || '["ubuntu-latest"]') }}
-    steps:
-      # fetch-depth: 0 is load-bearing here, unlike the job above: a deletion is
-      # invisible in a single file state and can only be found by comparing two
-      # revisions, so the default depth-1 checkout would make this a no-op.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-        with:
-          fetch-depth: 0
-      # Linux-only for the H8841 reason documented on the first job.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
-        if: runner.os == 'Linux'
-        with:
-          python-version: "3.12"
+      - name: Changelog — no duplicated entries
+        run: python scripts/changelog_duplicate_bullets.py
       # On a pull request the script reads GITHUB_BASE_REF and compares against
       # the target branch. On a push it needs the tip BEFORE the push — comparing
       # the pushed state against its own HEAD would never fire — so
       # `github.event.before` is handed over explicitly. Empty on a PR, all-zero
-      # on a new branch; both fall through to the fail-open path.
-      - run: python scripts/changelog_released_headings.py
+      # on a new branch; both fall through to the fail-open path. Run even when
+      # the previous step fails so one CI run surfaces both violations.
+      - name: Changelog — released headings are append-only
+        if: ${{ !cancelled() }}
+        run: python scripts/changelog_released_headings.py
         env:
           CHANGELOG_GUARD_BASE: ${{ github.event.before }}

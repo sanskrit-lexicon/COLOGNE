@@ -111,19 +111,19 @@ def git_show(repo_root, spec):
     """Content of `spec` (e.g. `HEAD:CHANGELOG.md`), or None if unavailable."""
     try:
         res = subprocess.run(['git', 'show', spec], cwd=repo_root,  # noqa: S603, S607 (fixed argv, no shell)
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30)
-    except Exception:
+                             check=False, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001 — git missing/broken = fail open (caller reports the skip)
         return None
     return res.stdout if res.returncode == 0 else None
 
 
 def repo_root_of(start):
     try:
-        res = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=start,  # noqa: S603, S607 (fixed argv, no shell)
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30)
-    except Exception:
+        res = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=start,  # noqa: S607 (fixed argv, no shell)
+                             check=False, capture_output=True, text=True,
+                             encoding='utf-8', errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001 — git missing/broken = fail open (caller falls back to its own dir)
         return None
     return res.stdout.strip() if res.returncode == 0 else None
 
@@ -191,7 +191,7 @@ def find_duplicates(text, allowlist=()):
         entry = [line.rstrip()]
         for j in range(i + 1, len(lines)):
             nxt_line = lines[j]
-            if not nxt_line.strip() or nxt_line.startswith('- ') or nxt_line.startswith('#'):
+            if not nxt_line.strip() or nxt_line.startswith(('- ', '#')):
                 break
             entry.append(nxt_line.rstrip())
         seen['\n'.join(entry)].append((section, i + 1))
@@ -218,20 +218,20 @@ def main():
     name = next((n for n in CHANGELOG_NAMES
                  if os.path.isfile(os.path.join(repo, n))), None)
     if name is None:
-        print('no changelog found in {0} — nothing to check'.format(repo))
+        print(f'no changelog found in {repo} — nothing to check')
         return 0
 
     if staged:
-        text = git_show(repo, ':{0}'.format(name))
+        text = git_show(repo, f':{name}')
         if text is None:
-            print('{0}: no index copy (untracked?) — nothing to check'.format(name))
+            print(f'{name}: no index copy (untracked?) — nothing to check')
             return 0
     elif ref is not None:
-        text = git_show(repo, '{0}:{1}'.format(ref, name))
+        text = git_show(repo, f'{ref}:{name}')
         if text is None:
             # Shallow clone or the changelog is new at this revision — nothing
             # to compare is not the same as a real duplicate.
-            print('{0}: no copy at {1} — nothing to check'.format(name, ref))
+            print(f'{name}: no copy at {ref} — nothing to check')
             return 0
     else:
         with open(os.path.join(repo, name), encoding='utf-8') as fh:
@@ -244,7 +244,7 @@ def main():
         print(json.dumps(
             {'file': name, 'skipped': skipped,
              'duplicates': [{'entry': b, 'bullet': b.split('\n')[0], 'count': len(h),
-                             'sections': sorted(set(s for s, _ in h)),
+                             'sections': sorted({s for s, _ in h}),
                              'lines': [n for _, n in h]}
                             for b, h in dupes]},
             ensure_ascii=False, indent=2))
@@ -252,33 +252,34 @@ def main():
 
     note = ''
     if skipped:
-        note = '  (not compared: {0})'.format(
-            ', '.join('{1} {0}'.format(k, v) for k, v in sorted(skipped.items())))
+        pairs = ', '.join(f'{v} {k}' for k, v in sorted(skipped.items()))
+        note = f'  (not compared: {pairs})'
 
     if not dupes:
-        print('{0}: no duplicated entries{1}'.format(name, note))
+        print(f'{name}: no duplicated entries{note}')
         return 0
 
-    print('{0}: {1} entr(y/ies) duplicated, {2} copies total{3}\n'.format(
-        name, len(dupes), sum(len(h) for _, h in dupes), note))
+    copies = sum(len(h) for _, h in dupes)
+    print(f'{name}: {len(dupes)} entr(y/ies) duplicated, {copies} copies total{note}\n')
     for entry, hits in dupes:
-        sections = sorted(set(s for s, _ in hits))
+        sections = sorted({s for s, _ in hits})
         head = entry.split('\n')[0]
         extra = entry.count('\n')
-        print('{0}x across {1} section(s):'.format(len(hits), len(sections)))
-        print('  {0}{1}'.format(head[:120], '…' if len(head) > 120 else ''))
+        print(f'{len(hits)}x across {len(sections)} section(s):')
+        tail = '…' if len(head) > 120 else ''
+        print(f'  {head[:120]}{tail}')
         if extra:
-            print('  (+{0} continuation line(s), identical in every copy)'.format(extra))
+            print(f'  (+{extra} continuation line(s), identical in every copy)')
         for section, lineno in hits:
-            print('    line {0:<6} {1}'.format(lineno, section))
+            print(f'    line {lineno:<6} {section}')
         print()
 
     print('Each entry belongs to exactly ONE section. To find which, take the')
     print('commit that introduced it and the earliest tag containing it:')
-    print('  git log -S"<distinctive words>" --oneline -- {0}'.format(name))
+    print(f'  git log -S"<distinctive words>" --oneline -- {name}')
     print('  git tag --contains <sha> --sort=creatordate | head -1')
     print('Keep the copy in that version\'s section; delete the others.')
-    print('If a line legitimately repeats, add a substring of it to {0}.'.format(ALLOW_FILE))
+    print(f'If a line legitimately repeats, add a substring of it to {ALLOW_FILE}.')
     return 1
 
 

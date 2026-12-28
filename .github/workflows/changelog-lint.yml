@@ -38,6 +38,21 @@ name: Changelog lint
 on:
   push:
     branches: [main]
+    # 28-12-2026 (CI queue audit, friction audit Г2; ported from Uprava
+    # PR #10436): both checks read only CHANGELOG.md, the changelog_queue/
+    # fragments and the two scripts below; without a paths filter the lint
+    # re-ran on every main push (~35/h, measured 71 runs per 2 h in Uprava).
+    # A push that changes none of these cannot change any answer the two
+    # checks give. NOTE: cancel-in-progress stays false for main on purpose —
+    # a cancelled main run would leave no check on the before..head range
+    # (github.event.before is a fixed sha), and that range is exactly where a
+    # deleted released heading would live.
+    paths:
+      - CHANGELOG.md
+      - changelog_queue/**
+      - scripts/changelog_duplicate_bullets.py
+      - scripts/changelog_released_headings.py
+      - .github/workflows/changelog-lint.yml
   pull_request:
     branches: [main]
   workflow_dispatch:
